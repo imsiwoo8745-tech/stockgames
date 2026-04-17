@@ -1,0 +1,3676 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>시우 가족 실시간 주식 대전</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        cream: "#fff8f0",
+                        blush: "#ffd5d2",
+                        honey: "#ffe8a3",
+                        mint: "#cff4df",
+                        sky: "#dbeeff",
+                        lilac: "#e8deff",
+                        peach: "#ffb79f",
+                        berry: "#7f5af0",
+                        ink: "#2d2738",
+                        slatewarm: "#6b6478",
+                    },
+                    boxShadow: {
+                        fluffy: "0 18px 45px rgba(113, 80, 170, 0.12)",
+                        button: "0 14px 28px rgba(127, 90, 240, 0.20)",
+                    },
+                    keyframes: {
+                        floaty: {
+                            "0%, 100%": { transform: "translateY(0px)" },
+                            "50%": { transform: "translateY(-5px)" },
+                        },
+                        pop: {
+                            "0%": { transform: "scale(0.96)", opacity: "0" },
+                            "100%": { transform: "scale(1)", opacity: "1" },
+                        },
+                        glow: {
+                            "0%, 100%": { boxShadow: "0 0 0 rgba(255,255,255,0), 0 10px 26px rgba(127, 90, 240, 0.16)" },
+                            "50%": { boxShadow: "0 0 0 rgba(255,255,255,0), 0 16px 32px rgba(255, 159, 138, 0.26)" },
+                        },
+                    },
+                    animation: {
+                        floaty: "floaty 3.6s ease-in-out infinite",
+                        pop: "pop 0.25s ease-out",
+                        glow: "glow 2s ease-in-out infinite",
+                    },
+                },
+            },
+        };
+    </script>
+    <style>
+        :root {
+            color-scheme: light;
+        }
+
+        html.dark {
+            color-scheme: dark;
+        }
+
+        body {
+            font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at top left, rgba(255, 213, 210, 0.95), transparent 26%),
+                radial-gradient(circle at top right, rgba(219, 238, 255, 0.95), transparent 24%),
+                radial-gradient(circle at bottom left, rgba(207, 244, 223, 0.95), transparent 26%),
+                linear-gradient(180deg, #fffaf3 0%, #fff7fd 100%);
+        }
+
+        html.dark body {
+            background:
+                radial-gradient(circle at top left, rgba(127, 90, 240, 0.22), transparent 20%),
+                radial-gradient(circle at top right, rgba(255, 183, 159, 0.18), transparent 22%),
+                linear-gradient(180deg, #17131f 0%, #251d34 100%);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.80);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            box-shadow: 0 18px 45px rgba(113, 80, 170, 0.12);
+        }
+
+        html.dark .glass-card {
+            background: rgba(35, 29, 47, 0.84);
+            border-color: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.28);
+        }
+
+        .family-btn {
+            transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+        }
+
+        .family-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .family-btn:active {
+            transform: scale(0.985);
+        }
+
+        .soft-scroll::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        .soft-scroll::-webkit-scrollbar-thumb {
+            background: rgba(127, 90, 240, 0.25);
+            border-radius: 999px;
+        }
+
+        .grid-bg {
+            background-image:
+                linear-gradient(rgba(127, 90, 240, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(127, 90, 240, 0.05) 1px, transparent 1px);
+            background-size: 22px 22px;
+        }
+
+        .modal-backdrop {
+            background: rgba(22, 18, 31, 0.60);
+            backdrop-filter: blur(10px);
+        }
+
+        .avatar-choice.active {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(127, 90, 240, 0.18);
+            border-color: rgba(127, 90, 240, 0.45);
+        }
+
+        .stock-item.active {
+            border-color: rgba(127, 90, 240, 0.55);
+            box-shadow: 0 14px 30px rgba(127, 90, 240, 0.16);
+        }
+
+        .chat-bubble-own {
+            background: linear-gradient(135deg, #7f5af0, #ff9f8a);
+            color: white;
+        }
+
+        .chat-bubble-other {
+            background: rgba(255, 255, 255, 0.72);
+        }
+
+        html.dark .chat-bubble-other {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .phase-pulse {
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        .chart-shell {
+            position: relative;
+            min-height: 340px;
+        }
+
+        @media (max-width: 1024px) {
+            .chart-shell {
+                min-height: 280px;
+            }
+        }
+    </style>
+</head>
+<body class="text-ink dark:text-white">
+    <div id="app" class="min-h-screen">
+        <header class="sticky top-0 z-30 border-b border-white/40 bg-white/72 backdrop-blur-xl dark:border-white/10 dark:bg-[#1d1827]/78">
+            <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 lg:px-6">
+                <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="flex h-14 w-14 items-center justify-center rounded-3xl bg-gradient-to-br from-blush via-honey to-mint text-2xl shadow-fluffy animate-floaty">
+                            🏠
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-black tracking-tight md:text-3xl">시우 가족 주식 대전</h1>
+                            <p class="text-sm text-slatewarm dark:text-slate-300">실시간 멀티플레이어 경쟁형 가족 주식 모의투자</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 md:grid-cols-5">
+                        <div class="rounded-2xl bg-white/85 px-4 py-3 shadow-fluffy dark:bg-white/10">
+                            <p class="text-xs font-bold text-slatewarm dark:text-slate-300">Day</p>
+                            <p id="dayBadge" class="mt-1 text-lg font-black">Day 0</p>
+                        </div>
+                        <div class="rounded-2xl bg-white/85 px-4 py-3 shadow-fluffy dark:bg-white/10">
+                            <p class="text-xs font-bold text-slatewarm dark:text-slate-300">플레이어</p>
+                            <p id="playerCountBadge" class="mt-1 text-lg font-black">0 / 8명</p>
+                        </div>
+                        <div class="rounded-2xl bg-white/85 px-4 py-3 shadow-fluffy dark:bg-white/10">
+                            <p class="text-xs font-bold text-slatewarm dark:text-slate-300">현금</p>
+                            <p id="cashBadge" class="mt-1 text-lg font-black">0원</p>
+                        </div>
+                        <div class="rounded-2xl bg-white/85 px-4 py-3 shadow-fluffy dark:bg-white/10">
+                            <p class="text-xs font-bold text-slatewarm dark:text-slate-300">총 자산</p>
+                            <p id="assetBadge" class="mt-1 text-lg font-black">0원</p>
+                        </div>
+                        <div class="rounded-2xl bg-white/85 px-4 py-3 shadow-fluffy dark:bg-white/10">
+                            <p class="text-xs font-bold text-slatewarm dark:text-slate-300">방 코드</p>
+                            <p id="roomCodeBadge" class="mt-1 text-lg font-black">------</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <span id="phaseBadge" class="phase-pulse rounded-full bg-gradient-to-r from-peach to-berry px-4 py-2 text-sm font-black text-white shadow-button">
+                        로비 대기 중
+                    </span>
+                    <button id="hostNextDayBtn" class="family-btn rounded-full bg-gradient-to-r from-peach to-berry px-5 py-3 text-sm font-black text-white shadow-button disabled:cursor-not-allowed disabled:opacity-40">
+                        ⏭️ 호스트 다음 날 진행
+                    </button>
+                    <button id="hostStartBtn" class="family-btn rounded-full bg-gradient-to-r from-mint to-sky px-5 py-3 text-sm font-black text-slate-800 shadow-fluffy disabled:cursor-not-allowed disabled:opacity-40">
+                        🚀 게임 시작
+                    </button>
+                    <button id="readyBtn" class="family-btn rounded-full bg-white px-5 py-3 text-sm font-black text-slate-700 shadow-fluffy dark:bg-white/10 dark:text-white">
+                        ✅ Ready
+                    </button>
+                    <button id="replayBtn" class="family-btn rounded-full bg-white px-5 py-3 text-sm font-black text-slate-700 shadow-fluffy dark:bg-white/10 dark:text-white">
+                        🔁 리플레이
+                    </button>
+                    <button id="themeToggleBtn" class="family-btn rounded-full bg-white px-5 py-3 text-sm font-black text-slate-700 shadow-fluffy dark:bg-white/10 dark:text-white">
+                        🌙 다크 모드
+                    </button>
+                    <button id="leaveRoomBtn" class="family-btn rounded-full bg-white px-5 py-3 text-sm font-black text-slate-700 shadow-fluffy dark:bg-white/10 dark:text-white">
+                        🚪 방 나가기
+                    </button>
+                    <div id="statusLine" class="rounded-full bg-white/80 px-4 py-2 text-sm font-semibold text-slatewarm shadow-fluffy dark:bg-white/10 dark:text-slate-200">
+                        Firebase 연결을 준비 중입니다...
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="mx-auto max-w-7xl px-4 py-5 lg:px-6">
+            <section id="landingScreen" class="grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">
+                <div class="glass-card rounded-[34px] p-5 md:p-7">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <p class="text-xs font-black uppercase tracking-[0.28em] text-slatewarm dark:text-slate-300">Realtime Family Stocks</p>
+                            <h2 class="mt-3 text-3xl font-black leading-tight md:text-4xl">같은 시장에서, 같은 뉴스 속에서, 서로 경쟁하세요</h2>
+                            <p class="mt-4 max-w-2xl text-sm font-semibold text-slatewarm dark:text-slate-300">
+                                호스트가 방을 만들고, 가족이 모두 들어오면 Ready를 눌러 게임을 시작합니다.
+                                매 턴마다 뉴스, 미니게임, 실시간 경매, 과거 사건, 가족 이벤트 카드가 동시에 펼쳐집니다.
+                            </p>
+                        </div>
+                        <div class="hidden h-24 w-24 items-center justify-center rounded-[30px] bg-gradient-to-br from-blush via-honey to-sky text-4xl shadow-fluffy md:flex">
+                            📈
+                        </div>
+                    </div>
+
+                    <div class="mt-6 grid gap-4 md:grid-cols-3">
+                        <div class="rounded-[26px] bg-white/78 p-4 shadow-fluffy dark:bg-white/10">
+                            <p class="text-lg font-black">👨‍👩‍👧‍👦 최대 8명</p>
+                            <p class="mt-2 text-sm font-semibold text-slatewarm dark:text-slate-300">한 방에서 같이 경쟁하고 채팅합니다.</p>
+                        </div>
+                        <div class="rounded-[26px] bg-white/78 p-4 shadow-fluffy dark:bg-white/10">
+                            <p class="text-lg font-black">⚔️ 실시간 경쟁</p>
+                            <p class="mt-2 text-sm font-semibold text-slatewarm dark:text-slate-300">리더보드와 경매 결과가 즉시 갱신됩니다.</p>
+                        </div>
+                        <div class="rounded-[26px] bg-white/78 p-4 shadow-fluffy dark:bg-white/10">
+                            <p class="text-lg font-black">🎮 가족 미니게임</p>
+                            <p class="mt-2 text-sm font-semibold text-slatewarm dark:text-slate-300">개인 보상형 미니게임으로 판세를 뒤집을 수 있습니다.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-[34px] p-5 md:p-7">
+                    <div class="mb-5">
+                        <h3 class="text-2xl font-black">플레이어 프로필</h3>
+                        <p class="mt-2 text-sm font-semibold text-slatewarm dark:text-slate-300">닉네임과 아바타는 LocalStorage에 저장됩니다.</p>
+                    </div>
+
+                    <div class="space-y-4">
+                        <label class="block">
+                            <span class="mb-2 block text-sm font-black">닉네임</span>
+                            <input id="nicknameInput" type="text" maxlength="14" placeholder="예: 시우 투자왕" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold outline-none transition focus:border-berry focus:ring-4 focus:ring-berry/15 dark:border-white/10 dark:bg-white/10" />
+                        </label>
+
+                        <div>
+                            <p class="mb-2 text-sm font-black">가족 아바타 선택</p>
+                            <div id="avatarGrid" class="grid grid-cols-4 gap-3"></div>
+                        </div>
+
+                        <div class="grid gap-3 md:grid-cols-2">
+                            <button id="createRoomBtn" class="family-btn rounded-2xl bg-gradient-to-r from-peach to-berry px-5 py-3 text-sm font-black text-white shadow-button">
+                                🏠 방 만들기
+                            </button>
+                            <div class="flex gap-2">
+                                <input id="roomCodeInput" type="text" maxlength="6" placeholder="방 코드" class="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold uppercase outline-none transition focus:border-berry focus:ring-4 focus:ring-berry/15 dark:border-white/10 dark:bg-white/10" />
+                                <button id="joinRoomBtn" class="family-btn rounded-2xl bg-gradient-to-r from-mint to-sky px-4 py-3 text-sm font-black text-slate-800 shadow-fluffy">
+                                    입장
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid gap-3 md:grid-cols-2">
+                            <button id="guideBtn" class="family-btn rounded-2xl bg-white px-5 py-3 text-sm font-black text-slate-700 shadow-fluffy dark:bg-white/10 dark:text-white">
+                                📘 시작하기 전에
+                            </button>
+                            <button id="testModeBtn" class="family-btn rounded-2xl bg-gradient-to-r from-mint to-sky px-5 py-3 text-sm font-black text-slate-800 shadow-fluffy">
+                                🧪 테스트 모드 시작
+                            </button>
+                        </div>
+
+                        <div class="rounded-[26px] bg-white/75 p-4 shadow-fluffy dark:bg-white/10">
+                            <p class="text-sm font-black">빠른 재입장</p>
+                            <div class="mt-3 flex flex-wrap items-center gap-3">
+                                <span id="lastRoomInfo" class="rounded-full bg-lilac px-3 py-1 text-xs font-black text-berry dark:bg-white/10 dark:text-white">최근 방 없음</span>
+                                <button id="quickRejoinBtn" class="family-btn rounded-full bg-white px-4 py-2 text-xs font-black text-slate-700 shadow-fluffy dark:bg-white/10 dark:text-white">
+                                    최근 방 재입장
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="lobbyScreen" class="hidden space-y-4">
+                <div class="grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
+                    <div class="glass-card rounded-[32px] p-5 md:p-6">
+                        <div class="mb-5 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                            <div>
+                                <p class="text-xs font-black uppercase tracking-[0.28em] text-slatewarm dark:text-slate-300">Lobby</p>
+                                <h2 class="mt-3 text-3xl font-black">가족 주식 대전 로비</h2>
+                                <p class="mt-2 text-sm font-semibold text-slatewarm dark:text-slate-300">모든 플레이어가 Ready가 되면 호스트만 게임을 시작할 수 있습니다.</p>
+                            </div>
+                            <div class="rounded-[26px] bg-gradient-to-br from-blush via-honey to-sky px-5 py-4 text-slate-800 shadow-fluffy">
+                                <p class="text-xs font-black uppercase tracking-[0.22em]">Room Code</p>
+                                <p id="lobbyRoomCode" class="mt-2 text-3xl font-black tracking-[0.2em]">------</p>
+                            </div>
+                        </div>
+
+                        <div class="rounded-[28px] bg-white/70 p-4 shadow-fluffy dark:bg-white/10">
+                            <div class="mb-3 flex items-center justify-between">
+                                <h3 class="text-lg font-black">참가 플레이어</h3>
+                                <span id="readySummary" class="rounded-full bg-lilac px-3 py-1 text-xs font-black text-berry dark:bg-white/10 dark:text-white">0 / 0 Ready</span>
+                            </div>
+                            <div id="lobbyPlayerList" class="grid gap-3"></div>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-[32px] p-5 md:p-6">
+                        <div class="mb-5 flex items-center justify-between">
+                            <div>
+                                <h3 class="text-2xl font-black">호스트 게임 설정</h3>
+                                <p class="mt-2 text-sm font-semibold text-slatewarm dark:text-slate-300">로비 상태에서만 수정 가능합니다.</p>
+                            </div>
+                            <span id="hostBadgeLobby" class="rounded-full bg-gradient-to-r from-peach to-berry px-3 py-1 text-xs font-black text-white">게스트</span>
+                        </div>
+
+                        <div class="space-y-4">
+                            <label class="block">
+                                <span class="mb-2 block text-sm font-black">총 Day 수</span>
+                                <input id="settingMaxDays" type="number" min="5" max="60" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold outline-none focus:border-berry focus:ring-4 focus:ring-berry/15 dark:border-white/10 dark:bg-white/10" />
+                            </label>
+                            <label class="block">
+                                <span class="mb-2 block text-sm font-black">초기 자본금</span>
+                                <input id="settingInitialCash" type="number" min="100000" step="50000" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold outline-none focus:border-berry focus:ring-4 focus:ring-berry/15 dark:border-white/10 dark:bg-white/10" />
+                            </label>
+                            <label class="block">
+                                <span class="mb-2 block text-sm font-black">미니게임 난이도</span>
+                                <select id="settingDifficulty" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold outline-none focus:border-berry focus:ring-4 focus:ring-berry/15 dark:border-white/10 dark:bg-white/10">
+                                    <option value="easy">쉬움</option>
+                                    <option value="normal">보통</option>
+                                    <option value="hard">어려움</option>
+                                </select>
+                            </label>
+                            <div class="grid gap-3 md:grid-cols-2">
+                                <button id="saveSettingsBtn" class="family-btn rounded-2xl bg-gradient-to-r from-mint to-sky px-5 py-3 text-sm font-black text-slate-800 shadow-fluffy">
+                                    ⚙️ 설정 저장
+                                </button>
+                                <button id="copyRoomCodeBtn" class="family-btn rounded-2xl bg-white px-5 py-3 text-sm font-black text-slate-700 shadow-fluffy dark:bg-white/10 dark:text-white">
+                                    📋 코드 복사
+                                </button>
+                            </div>
+
+                            <div class="rounded-[28px] bg-white/75 p-4 shadow-fluffy dark:bg-white/10">
+                                <p class="text-sm font-black">호스트 권한 위임</p>
+                                <p class="mt-2 text-xs font-semibold text-slatewarm dark:text-slate-300">호스트가 나가면 자동으로 다음 플레이어에게 넘어가며, 필요하면 수동 위임도 가능합니다.</p>
+                                <div id="hostTransferArea" class="mt-3 space-y-2"></div>
+                            </div>
+
+                            <div class="rounded-[28px] bg-white/75 p-4 shadow-fluffy dark:bg-white/10">
+                                <p class="text-sm font-black">친구 초대 링크</p>
+                                <p class="mt-2 text-xs font-semibold text-slatewarm dark:text-slate-300">호스트가 방을 만들면 자동으로 초대 링크가 생성됩니다.</p>
+                                <div class="mt-3 flex flex-col gap-3">
+                                    <input id="inviteLinkInput" type="text" readonly class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs font-semibold outline-none dark:border-white/10 dark:bg-white/10" value="방을 만든 뒤 초대 링크가 여기에 표시됩니다." />
+                                    <button id="copyInviteLinkBtn" class="family-btn rounded-2xl bg-white px-4 py-3 text-sm font-black text-slate-700 shadow-fluffy dark:bg-white/10 dark:text-white">
+                                        🔗 초대 링크 복사
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="gameScreen" class="hidden grid gap-4 xl:grid-cols-[290px_minmax(0,1fr)_360px]">
+                <aside class="space-y-4">
+                    <section class="glass-card rounded-[30px] p-4">
+                        <div class="mb-3 flex items-center justify-between">
+                            <div>
+                                <h3 class="text-lg font-black">종목 리스트</h3>
+                                <p class="text-xs font-semibold text-slatewarm dark:text-slate-300">공유 시장 시세</p>
+                            </div>
+                            <span class="rounded-full bg-lilac px-3 py-1 text-xs font-black text-berry dark:bg-white/10 dark:text-white">7종목</span>
+                        </div>
+                        <div id="stockList" class="space-y-3"></div>
+                    </section>
+
+                    <section class="glass-card rounded-[30px] p-4">
+                        <div class="mb-3 flex items-center justify-between">
+                            <div>
+                                <h3 class="text-lg font-black">내 포트폴리오</h3>
+                                <p class="text-xs font-semibold text-slatewarm dark:text-slate-300">보유 종목 및 비중</p>
+                            </div>
+                            <span id="yieldBadge" class="rounded-full bg-gradient-to-r from-mint to-sky px-3 py-1 text-xs font-black text-slate-800">+0.00%</span>
+                        </div>
+                        <div id="portfolioList" class="space-y-3"></div>
+                    </section>
+                </aside>
+
+                <section class="space-y-4">
+                    <section class="glass-card rounded-[30px] p-4 md:p-5">
+                        <div class="mb-4 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                            <div>
+                                <p class="text-xs font-black uppercase tracking-[0.28em] text-slatewarm dark:text-slate-300">Selected</p>
+                                <h2 id="selectedStockTitle" class="mt-2 text-3xl font-black">시우전자</h2>
+                                <div id="selectedStockMeta" class="mt-3 flex flex-wrap gap-2"></div>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button data-chart-tab="stock" class="chart-tab family-btn rounded-full bg-berry px-4 py-2 text-sm font-black text-white shadow-button">📈 종목 차트</button>
+                                <button data-chart-tab="asset" class="chart-tab family-btn rounded-full bg-white px-4 py-2 text-sm font-black text-slate-700 shadow-fluffy dark:bg-white/10 dark:text-white">💼 내 자산 차트</button>
+                            </div>
+                        </div>
+                        <div class="chart-shell grid-bg overflow-hidden rounded-[26px] p-3">
+                            <canvas id="mainChart"></canvas>
+                        </div>
+                    </section>
+
+                    <section class="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
+                        <div class="glass-card rounded-[30px] p-4 md:p-5">
+                            <div class="mb-4 flex items-center justify-between">
+                                <div>
+                                    <h3 class="text-xl font-black">매수 / 매도 패널</h3>
+                                    <p class="text-xs font-semibold text-slatewarm dark:text-slate-300">개인 포트폴리오만 변경됩니다.</p>
+                                </div>
+                                <span id="selectedPriceBadge" class="rounded-full bg-gradient-to-r from-blush to-honey px-3 py-1 text-sm font-black text-slate-800">0원</span>
+                            </div>
+
+                            <div class="grid gap-3 md:grid-cols-3">
+                                <label class="md:col-span-3">
+                                    <span class="mb-2 block text-sm font-black">수량 입력</span>
+                                    <input id="tradeQtyInput" type="number" min="1" value="1" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold outline-none focus:border-berry focus:ring-4 focus:ring-berry/15 dark:border-white/10 dark:bg-white/10" />
+                                </label>
+                                <button id="buyBtn" class="family-btn rounded-2xl bg-gradient-to-r from-mint to-sky px-4 py-3 text-sm font-black text-slate-800 shadow-fluffy">🛒 매수</button>
+                                <button id="sellBtn" class="family-btn rounded-2xl bg-gradient-to-r from-blush to-peach px-4 py-3 text-sm font-black text-slate-800 shadow-fluffy">💸 매도</button>
+                                <button id="maxQtyBtn" class="family-btn rounded-2xl bg-white px-4 py-3 text-sm font-black text-slate-700 shadow-fluffy dark:bg-white/10 dark:text-white">🔢 최대 수량</button>
+                            </div>
+
+                            <div class="mt-4 grid gap-3 md:grid-cols-3">
+                                <div class="rounded-2xl bg-white/80 p-4 shadow-fluffy dark:bg-white/10">
+                                    <p class="text-xs font-bold text-slatewarm dark:text-slate-300">보유 수량</p>
+                                    <p id="ownedShares" class="mt-1 text-lg font-black">0주</p>
+                                </div>
+                                <div class="rounded-2xl bg-white/80 p-4 shadow-fluffy dark:bg-white/10">
+                                    <p class="text-xs font-bold text-slatewarm dark:text-slate-300">평가금액</p>
+                                    <p id="ownedValue" class="mt-1 text-lg font-black">0원</p>
+                                </div>
+                                <div class="rounded-2xl bg-white/80 p-4 shadow-fluffy dark:bg-white/10">
+                                    <p class="text-xs font-bold text-slatewarm dark:text-slate-300">최대 매수</p>
+                                    <p id="maxBuyable" class="mt-1 text-lg font-black">0주</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="glass-card rounded-[30px] p-4 md:p-5">
+                            <div class="mb-4 flex items-center justify-between">
+                                <div>
+                                    <h3 class="text-xl font-black">시장 이벤트 요약</h3>
+                                    <p class="text-xs font-semibold text-slatewarm dark:text-slate-300">공유 뉴스 / 과거 사건 / 가족 카드</p>
+                                </div>
+                                <span id="marketMoodBadge" class="rounded-full bg-gradient-to-r from-honey to-peach px-3 py-1 text-xs font-black text-slate-800">가족 시장 준비 중 ✨</span>
+                            </div>
+                            <div class="space-y-3">
+                                <div class="rounded-[24px] bg-white/80 p-4 shadow-fluffy dark:bg-white/10">
+                                    <p class="text-xs font-bold text-slatewarm dark:text-slate-300">최근 뉴스</p>
+                                    <p id="latestNewsText" class="mt-2 text-sm font-black">아직 뉴스가 없습니다.</p>
+                                </div>
+                                <div class="rounded-[24px] bg-white/80 p-4 shadow-fluffy dark:bg-white/10">
+                                    <p class="text-xs font-bold text-slatewarm dark:text-slate-300">최근 과거 사건</p>
+                                    <p id="latestPastText" class="mt-2 text-sm font-black">아직 과거 사건이 없습니다.</p>
+                                </div>
+                                <div class="rounded-[24px] bg-white/80 p-4 shadow-fluffy dark:bg-white/10">
+                                    <p class="text-xs font-bold text-slatewarm dark:text-slate-300">가족 이벤트 카드</p>
+                                    <p id="latestFamilyCardText" class="mt-2 text-sm font-black">아직 가족 이벤트 카드가 없습니다.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </section>
+
+                <aside class="space-y-4">
+                    <section class="glass-card rounded-[30px] p-4">
+                        <div class="mb-3 flex items-center justify-between">
+                            <div>
+                                <h3 class="text-lg font-black">실시간 리더보드</h3>
+                                <p class="text-xs font-semibold text-slatewarm dark:text-slate-300">총 자산 기준</p>
+                            </div>
+                            <span class="rounded-full bg-gradient-to-r from-peach to-berry px-3 py-1 text-xs font-black text-white">경쟁 중</span>
+                        </div>
+                        <div id="leaderboardList" class="space-y-3"></div>
+                    </section>
+
+                    <section class="glass-card rounded-[30px] p-4">
+                        <div class="mb-3 flex items-center justify-between">
+                            <div>
+                                <h3 class="text-lg font-black">채팅</h3>
+                                <p class="text-xs font-semibold text-slatewarm dark:text-slate-300">가족 테마 이모지 지원</p>
+                            </div>
+                            <span class="rounded-full bg-mint px-3 py-1 text-xs font-black text-slate-800">실시간</span>
+                        </div>
+                        <div id="chatList" class="soft-scroll max-h-[280px] space-y-3 overflow-y-auto pr-1"></div>
+                        <div class="mt-3 flex gap-2">
+                            <input id="chatInput" type="text" maxlength="120" placeholder="메시지 입력" class="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold outline-none focus:border-berry focus:ring-4 focus:ring-berry/15 dark:border-white/10 dark:bg-white/10" />
+                            <button id="sendChatBtn" class="family-btn rounded-2xl bg-gradient-to-r from-mint to-sky px-4 py-3 text-sm font-black text-slate-800 shadow-fluffy">전송</button>
+                        </div>
+                    </section>
+
+                    <section class="glass-card rounded-[30px] p-4">
+                        <div class="mb-3 flex items-center justify-between">
+                            <div>
+                                <h3 class="text-lg font-black">게임 로그</h3>
+                                <p class="text-xs font-semibold text-slatewarm dark:text-slate-300">공유 이벤트 기록</p>
+                            </div>
+                            <span class="rounded-full bg-white px-3 py-1 text-xs font-black text-slate-700 shadow-fluffy dark:bg-white/10 dark:text-white">최근 40개</span>
+                        </div>
+                        <div id="logList" class="soft-scroll max-h-[320px] space-y-3 overflow-y-auto pr-1"></div>
+                    </section>
+                </aside>
+            </section>
+        </main>
+    </div>
+
+    <div id="toastContainer" class="pointer-events-none fixed inset-x-0 top-24 z-40 mx-auto flex max-w-xl flex-col gap-3 px-4"></div>
+    <div id="modalRoot"></div>
+
+    <script type="module">
+        // ------------------------------------------------------------------
+        // Firebase 설정 불러오기
+        // ------------------------------------------------------------------
+        import { FIREBASE_CONFIG, ENABLE_FIREBASE } from "./firebase-config.js";
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+        import {
+            getAuth,
+            signInAnonymously,
+            onAuthStateChanged,
+        } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
+        import {
+            getDatabase,
+            ref,
+            get,
+            set,
+            update,
+            push,
+            onValue,
+            runTransaction,
+            onDisconnect,
+        } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-database.js";
+
+        // ------------------------------------------------------------------
+        // 상수 / 기본 데이터
+        // ------------------------------------------------------------------
+        const LOCAL_PROFILE_KEY = "familyStockRealtimeProfile";
+        const LOCAL_ROOM_KEY = "familyStockRealtimeLastRoom";
+        const MAX_PLAYERS = 8;
+        const AUCTION_DURATION_MS = 30000;
+        const MINIGAME_DURATION_MS = 45000;
+
+        const STOCKS = [
+            { name: "시우전자", price: 125000, volatility: 0.045, emoji: "💻", color: "#7f5af0" },
+            { name: "선우식품", price: 45000, volatility: 0.038, emoji: "🍜", color: "#ff9f8a" },
+            { name: "선율엔터", price: 89000, volatility: 0.055, emoji: "🎤", color: "#ff80ab" },
+            { name: "엄마화장품", price: 67000, volatility: 0.050, emoji: "💄", color: "#ff5f97" },
+            { name: "아빠자동차", price: 185000, volatility: 0.043, emoji: "🚗", color: "#5ab2ff" },
+            { name: "임씨 은행", price: 12500, volatility: 0.015, emoji: "🏦", color: "#32c26d" },
+            { name: "가족마트", price: 32000, volatility: 0.032, emoji: "🛒", color: "#f2b93b" },
+        ];
+
+        const AVATARS = ["🐻", "🐰", "🐱", "🦊", "🐼", "🐶", "🐹", "🦁"];
+
+        const NEWS_POOL = [
+            { headline: "엄마가 뷰티 유튜브에서 대박 추천을 받았다!", effects: { "엄마화장품": 0.18 } },
+            { headline: "아빠가 새 전기차 콘셉트 모델을 발표했다!", effects: { "아빠자동차": 0.12 } },
+            { headline: "시우가 학교 발표회에서 AI 칩셋을 자랑했다!", effects: { "시우전자": 0.15 } },
+            { headline: "선우가 만든 간식 레시피가 SNS에서 유행 중!", effects: { "선우식품": 0.14, "가족마트": 0.05 } },
+            { headline: "선율의 OST가 가족 드라마 엔딩곡으로 선정됐다!", effects: { "선율엔터": 0.17 } },
+            { headline: "임씨 은행, 깜짝 금리 인하로 대출 문의 폭주!", effects: { "임씨 은행": 0.07, "가족마트": 0.03 } },
+            { headline: "가족마트가 동네 행사 스폰서를 맡으며 매출 급증!", effects: { "가족마트": 0.16 } },
+            { headline: "아빠자동차 부품 공급 지연 소식이 들려왔다.", effects: { "아빠자동차": -0.11 } },
+            { headline: "엄마화장품 신제품 알레르기 논란 발생!", effects: { "엄마화장품": -0.14 } },
+            { headline: "시우전자 서버 점검 장애로 주문이 밀렸다.", effects: { "시우전자": -0.10 } },
+            { headline: "선율엔터 소속 아티스트의 월드투어 발표!", effects: { "선율엔터": 0.13, "가족마트": 0.04 } },
+            { headline: "선우식품 공장에 신형 자동화 라인이 들어왔다!", effects: { "선우식품": 0.11 } },
+            { headline: "임씨 은행, 보수적 자산 운용으로 안정성 재평가!", effects: { "임씨 은행": 0.05 } },
+            { headline: "가족마트 냉장 설비 고장으로 신선식품 폐기 손실 발생.", effects: { "가족마트": -0.13 } },
+            { headline: "시우전자와 선율엔터가 메타버스 팬미팅 협업 발표!", effects: { "시우전자": 0.09, "선율엔터": 0.08 } },
+            { headline: "아빠자동차가 해외 안전 평가에서 최고 등급을 받았다!", effects: { "아빠자동차": 0.10 } },
+            { headline: "엄마화장품의 해외 진출 계약이 잠정 보류됐다.", effects: { "엄마화장품": -0.09 } },
+            { headline: "가족마트와 선우식품이 공동 할인전을 시작했다!", effects: { "가족마트": 0.08, "선우식품": 0.06 } },
+            { headline: "임씨 은행 전산 점검 지연으로 고객 불만 급증.", effects: { "임씨 은행": -0.06 } },
+        ];
+
+        const PAST_EVENT_TEMPLATES = [
+            ["시우 과학상 수상", "시우전자", 0.22],
+            ["선우 도시락 축제 우승", "선우식품", 0.19],
+            ["선율 콘서트 전석 매진", "선율엔터", 0.24],
+            ["엄마 생일 한정 패키지 완판", "엄마화장품", 0.25],
+            ["아빠 시승 행사 대성공", "아빠자동차", 0.18],
+            ["임씨 은행 우수 지점 선정", "임씨 은행", 0.11],
+            ["가족마트 동네 1등 매장 등극", "가족마트", 0.17],
+            ["시우전자 배터리 개선 발표", "시우전자", 0.16],
+            ["선우식품 라면 레시피 화제", "선우식품", 0.13],
+            ["선율엔터 신인 그룹 데뷔 성공", "선율엔터", 0.20],
+            ["엄마화장품 홈쇼핑 매진", "엄마화장품", 0.14],
+            ["아빠자동차 정비 만족도 1위", "아빠자동차", 0.12],
+            ["임씨 은행 장학금 캠페인 호평", "임씨 은행", 0.08],
+            ["가족마트 새벽 배송 시작", "가족마트", 0.15],
+            ["시우전자 특허 등록", "시우전자", 0.18],
+            ["선우식품 급식 납품 계약", "선우식품", 0.16],
+            ["선율엔터 예능 흥행", "선율엔터", 0.14],
+            ["엄마화장품 친환경 인증", "엄마화장품", 0.12],
+            ["아빠자동차 해외 딜러 계약", "아빠자동차", 0.21],
+            ["임씨 은행 우대 적금 완판", "임씨 은행", 0.09],
+            ["가족마트 지역상품권 특수", "가족마트", 0.18],
+            ["시우전자 로봇 체험 부스 인기", "시우전자", 0.11],
+        ];
+
+        const FAMILY_EVENT_CARDS = [
+            { title: "엄마의 비상금 응원", deltaCash: 70000, type: "buff", description: "추가 현금 70,000원 지급!" },
+            { title: "아빠의 차 수리비", deltaCash: -50000, type: "debuff", description: "갑작스런 지출 50,000원 발생!" },
+            { title: "선우의 간식 협찬", stock: "선우식품", effect: 0.08, type: "buff", description: "선우식품 보유분에 기분 좋은 버프!" },
+            { title: "시우의 초집중 분석", stock: "시우전자", effect: 0.1, type: "buff", description: "시우전자 감각이 살아납니다!" },
+            { title: "임씨 은행 수수료", deltaCash: -30000, type: "debuff", description: "은행 관련 수수료가 빠져나갔습니다." },
+            { title: "가족마트 장보기 쿠폰", deltaCash: 45000, type: "buff", description: "장보기 쿠폰 환급 45,000원!" },
+        ];
+
+        const QUIZ_POOL = [
+            {
+                question: "가장 변동성이 낮은 안정형 종목은?",
+                choices: ["시우전자", "임씨 은행", "선율엔터", "아빠자동차"],
+                answer: 1,
+            },
+            {
+                question: "뷰티 콘텐츠가 떴을 때 가장 직접 수혜를 보는 종목은?",
+                choices: ["엄마화장품", "가족마트", "선우식품", "임씨 은행"],
+                answer: 0,
+            },
+            {
+                question: "신차 발표 뉴스가 뜨면 가장 기대되는 종목은?",
+                choices: ["아빠자동차", "시우전자", "선율엔터", "가족마트"],
+                answer: 0,
+            },
+            {
+                question: "가족 드라마 OST가 흥하면 수혜가 큰 종목은?",
+                choices: ["선우식품", "엄마화장품", "선율엔터", "임씨 은행"],
+                answer: 2,
+            },
+        ];
+
+        const DIALOGUE_CARDS = [
+            { line: "'이 주말엔 다 같이 쇼핑 가자!'라는 말투", emotions: ["기쁨", "분노", "불안", "무관심"], answer: 0 },
+            { line: "'이번 실적표... 뭔가 느낌이 쎄한데?'라는 중얼거림", emotions: ["설렘", "불안", "자신감", "졸림"], answer: 1 },
+            { line: "'와, 오늘 차트 진짜 예쁘다!'라는 반응", emotions: ["기쁨", "슬픔", "당황", "짜증"], answer: 0 },
+            { line: "'내일 발표 망치면 어떡하지...'라는 속마음", emotions: ["분노", "불안", "평온", "감동"], answer: 1 },
+        ];
+
+        const COMPETITOR_MESSAGES = {
+            1: "가족 단톡방이 폭발했습니다. '우리 집의 워런 버핏은 바로 너야!'",
+            2: "거의 우승이었습니다. 엄마가 '이번엔 진짜 프로 같다'고 칭찬합니다.",
+            3: "안정적인 실력파였습니다. 아빠가 다음 시즌에도 같이 투자하자고 합니다.",
+            4: "중위권이지만 감각은 확실했습니다. 선율이 차트 보는 눈이 좋다고 인정합니다.",
+            5: "조금 흔들렸지만 끝까지 버텼습니다. 선우가 간식 주며 위로해줍니다.",
+            6: "이번엔 시장이 너무 매웠습니다. 그래도 가족들은 다음 판을 기대하고 있습니다.",
+        };
+
+        const SOUND_URLS = {
+            click: "https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg",
+            success: "https://actions.google.com/sounds/v1/cartoon/pop.ogg",
+            news: "https://actions.google.com/sounds/v1/alarms/beep_short.ogg",
+        };
+
+        // ------------------------------------------------------------------
+        // Firebase 초기화
+        // ------------------------------------------------------------------
+        const firebaseEnabled = Boolean(
+            ENABLE_FIREBASE
+            && FIREBASE_CONFIG?.apiKey
+            && FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY"
+            && FIREBASE_CONFIG?.databaseURL
+            && !FIREBASE_CONFIG.databaseURL.includes("YOUR_DATABASE_NAME")
+        );
+
+        const app = firebaseEnabled ? initializeApp(FIREBASE_CONFIG) : null;
+        const auth = firebaseEnabled ? getAuth(app) : null;
+        const db = firebaseEnabled ? getDatabase(app) : null;
+
+        // ------------------------------------------------------------------
+        // DOM 참조
+        // ------------------------------------------------------------------
+        const landingScreen = document.getElementById("landingScreen");
+        const lobbyScreen = document.getElementById("lobbyScreen");
+        const gameScreen = document.getElementById("gameScreen");
+        const nicknameInput = document.getElementById("nicknameInput");
+        const avatarGrid = document.getElementById("avatarGrid");
+        const roomCodeInput = document.getElementById("roomCodeInput");
+        const createRoomBtn = document.getElementById("createRoomBtn");
+        const joinRoomBtn = document.getElementById("joinRoomBtn");
+        const quickRejoinBtn = document.getElementById("quickRejoinBtn");
+        const guideBtn = document.getElementById("guideBtn");
+        const testModeBtn = document.getElementById("testModeBtn");
+        const lastRoomInfo = document.getElementById("lastRoomInfo");
+        const hostStartBtn = document.getElementById("hostStartBtn");
+        const hostNextDayBtn = document.getElementById("hostNextDayBtn");
+        const readyBtn = document.getElementById("readyBtn");
+        const replayBtn = document.getElementById("replayBtn");
+        const themeToggleBtn = document.getElementById("themeToggleBtn");
+        const leaveRoomBtn = document.getElementById("leaveRoomBtn");
+        const saveSettingsBtn = document.getElementById("saveSettingsBtn");
+        const copyRoomCodeBtn = document.getElementById("copyRoomCodeBtn");
+        const copyInviteLinkBtn = document.getElementById("copyInviteLinkBtn");
+        const inviteLinkInput = document.getElementById("inviteLinkInput");
+        const lobbyRoomCode = document.getElementById("lobbyRoomCode");
+        const lobbyPlayerList = document.getElementById("lobbyPlayerList");
+        const hostTransferArea = document.getElementById("hostTransferArea");
+        const hostBadgeLobby = document.getElementById("hostBadgeLobby");
+        const readySummary = document.getElementById("readySummary");
+        const settingMaxDays = document.getElementById("settingMaxDays");
+        const settingInitialCash = document.getElementById("settingInitialCash");
+        const settingDifficulty = document.getElementById("settingDifficulty");
+        const roomCodeBadge = document.getElementById("roomCodeBadge");
+        const dayBadge = document.getElementById("dayBadge");
+        const playerCountBadge = document.getElementById("playerCountBadge");
+        const cashBadge = document.getElementById("cashBadge");
+        const assetBadge = document.getElementById("assetBadge");
+        const phaseBadge = document.getElementById("phaseBadge");
+        const statusLine = document.getElementById("statusLine");
+        const stockList = document.getElementById("stockList");
+        const portfolioList = document.getElementById("portfolioList");
+        const selectedStockTitle = document.getElementById("selectedStockTitle");
+        const selectedStockMeta = document.getElementById("selectedStockMeta");
+        const selectedPriceBadge = document.getElementById("selectedPriceBadge");
+        const ownedShares = document.getElementById("ownedShares");
+        const ownedValue = document.getElementById("ownedValue");
+        const maxBuyable = document.getElementById("maxBuyable");
+        const marketMoodBadge = document.getElementById("marketMoodBadge");
+        const latestNewsText = document.getElementById("latestNewsText");
+        const latestPastText = document.getElementById("latestPastText");
+        const latestFamilyCardText = document.getElementById("latestFamilyCardText");
+        const leaderboardList = document.getElementById("leaderboardList");
+        const chatList = document.getElementById("chatList");
+        const chatInput = document.getElementById("chatInput");
+        const sendChatBtn = document.getElementById("sendChatBtn");
+        const logList = document.getElementById("logList");
+        const tradeQtyInput = document.getElementById("tradeQtyInput");
+        const buyBtn = document.getElementById("buyBtn");
+        const sellBtn = document.getElementById("sellBtn");
+        const maxQtyBtn = document.getElementById("maxQtyBtn");
+        const yieldBadge = document.getElementById("yieldBadge");
+        const toastContainer = document.getElementById("toastContainer");
+        const modalRoot = document.getElementById("modalRoot");
+
+        // ------------------------------------------------------------------
+        // 전역 상태
+        // ------------------------------------------------------------------
+        let currentUser = null;
+        let currentRoomCode = null;
+        let roomState = null;
+        let isLocalTestMode = false;
+        let selectedAvatar = "🐻";
+        let selectedStock = STOCKS[0].name;
+        let currentChartTab = "stock";
+        let mainChart = null;
+        let roomUnsubscribe = null;
+        let hostTimerId = null;
+        let minigameOpenForTurn = null;
+        let auctionOpenForTurn = null;
+        let shownRankingTurn = null;
+        let shownFinalTurn = null;
+        let inviteRoomAutoHandled = false;
+        let localMinigameResolver = null;
+        let localAuctionResolver = null;
+        let currentModalCleanup = null;
+        let currentSoundTheme = localStorage.getItem("familyStockTheme") || "light";
+        let activeAudio = {};
+
+        // ------------------------------------------------------------------
+        // 오디오
+        // ------------------------------------------------------------------
+        function playSound(name) {
+            const src = SOUND_URLS[name];
+            if (!src) return;
+            try {
+                const audio = new Audio(src);
+                audio.volume = name === "news" ? 0.45 : 0.32;
+                audio.play().catch(() => {});
+                activeAudio[name] = audio;
+            } catch (error) {
+                console.warn("오디오 재생 실패:", error);
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // 유틸 함수
+        // ------------------------------------------------------------------
+        function formatWon(value) {
+            return `${Math.round(value || 0).toLocaleString("ko-KR")}원`;
+        }
+
+        function formatPercent(value) {
+            const sign = value > 0 ? "+" : "";
+            return `${sign}${value.toFixed(2)}%`;
+        }
+
+        function formatAbsPercent(value) {
+            return `${Math.abs(value).toFixed(2)}%`;
+        }
+
+        function randomChoice(items) {
+            return items[Math.floor(Math.random() * items.length)];
+        }
+
+        function sample(items, count) {
+            const copied = [...items];
+            const picked = [];
+            while (copied.length && picked.length < count) {
+                const index = Math.floor(Math.random() * copied.length);
+                picked.push(copied.splice(index, 1)[0]);
+            }
+            return picked;
+        }
+
+        function gaussianRandom(mean = 0, stdDev = 1) {
+            let u = 0;
+            let v = 0;
+            while (u === 0) u = Math.random();
+            while (v === 0) v = Math.random();
+            const z = Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+            return z * stdDev + mean;
+        }
+
+        function clampPrice(value) {
+            return Math.max(1, Math.round(value));
+        }
+
+        function makeRoomCode() {
+            const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            let code = "";
+            for (let i = 0; i < 6; i += 1) {
+                code += letters[Math.floor(Math.random() * letters.length)];
+            }
+            return code;
+        }
+
+        function now() {
+            return Date.now();
+        }
+
+        function delay(ms) {
+            return new Promise((resolve) => setTimeout(resolve, ms));
+        }
+
+        function buildInviteLink(roomCode = currentRoomCode) {
+            const url = new URL(window.location.href);
+            url.searchParams.set("room", roomCode || "");
+            return url.toString();
+        }
+
+        function status(text) {
+            statusLine.textContent = text;
+        }
+
+        function localProfile() {
+            try {
+                return JSON.parse(localStorage.getItem(LOCAL_PROFILE_KEY) || "{}");
+            } catch {
+                return {};
+            }
+        }
+
+        function saveLocalProfile(profile) {
+            localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(profile));
+        }
+
+        function saveLastRoom(roomCode) {
+            localStorage.setItem(LOCAL_ROOM_KEY, roomCode || "");
+            renderLastRoomInfo();
+        }
+
+        function renderLastRoomInfo() {
+            const code = localStorage.getItem(LOCAL_ROOM_KEY);
+            lastRoomInfo.textContent = code ? `최근 방: ${code}` : "최근 방 없음";
+        }
+
+        function currentRoomRef() {
+            if (isLocalTestMode) return null;
+            return ref(db, `rooms/${currentRoomCode}`);
+        }
+
+        function currentPlayerRef() {
+            if (isLocalTestMode) return null;
+            return ref(db, `rooms/${currentRoomCode}/players/${currentUser.uid}`);
+        }
+
+        function isHost() {
+            return Boolean(roomState && currentUser && roomState.hostUid === currentUser.uid);
+        }
+
+        function roomPlayers() {
+            return roomState?.players ? Object.entries(roomState.players).map(([uid, value]) => ({ uid, ...value })) : [];
+        }
+
+        function connectedPlayers() {
+            return roomPlayers().filter((player) => player.connected !== false);
+        }
+
+        function myPlayer() {
+            return roomState?.players?.[currentUser?.uid] || null;
+        }
+
+        function roomSettings() {
+            return roomState?.settings || { maxDays: 30, initialCash: 1000000, difficulty: "normal" };
+        }
+
+        function market() {
+            return roomState?.market || null;
+        }
+
+        function stockByName(name) {
+            return STOCKS.find((stock) => stock.name === name);
+        }
+
+        function myTotalAssets() {
+            const player = myPlayer();
+            const marketState = market();
+            if (!player || !marketState?.stocks) return 0;
+            const stockAssets = Object.entries(player.portfolio || {}).reduce((sum, [name, qty]) => {
+                const price = marketState.stocks[name]?.price || 0;
+                return sum + qty * price;
+            }, 0);
+            return (player.cash || 0) + stockAssets;
+        }
+
+        function playerTotalAssets(player) {
+            const marketState = market();
+            if (!player || !marketState?.stocks) return 0;
+            const stockAssets = Object.entries(player.portfolio || {}).reduce((sum, [name, qty]) => {
+                const price = marketState.stocks[name]?.price || 0;
+                return sum + qty * price;
+            }, 0);
+            return (player.cash || 0) + stockAssets;
+        }
+
+        function leaderboardData() {
+            return roomPlayers()
+                .filter((player) => player.connected !== false)
+                .map((player) => ({ ...player, totalAssets: playerTotalAssets(player) }))
+                .sort((a, b) => b.totalAssets - a.totalAssets);
+        }
+
+        function logEntries() {
+            const logs = roomState?.market?.logs || {};
+            return Object.entries(logs)
+                .map(([id, entry]) => ({ id, ...entry }))
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+                .slice(0, 40);
+        }
+
+        function chatEntries() {
+            const messages = roomState?.chat || {};
+            return Object.entries(messages)
+                .map(([id, value]) => ({ id, ...value }))
+                .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+                .slice(-60);
+        }
+
+        function latestNews() {
+            return market()?.latestNews?.headline || "아직 뉴스가 없습니다.";
+        }
+
+        function latestPastEventText() {
+            const latestPast = market()?.latestPastEvent;
+            return latestPast ? latestPast.description : "아직 과거 사건이 없습니다.";
+        }
+
+        function latestFamilyCardTextValue() {
+            const card = market()?.latestFamilyCard;
+            return card ? `${card.targetNickname} - ${card.title}: ${card.description}` : "아직 가족 이벤트 카드가 없습니다.";
+        }
+
+        function currentMoodText() {
+            const phase = market()?.phase || "lobby";
+            const map = {
+                lobby: "가족 시장 준비 중 ✨",
+                news: "속보가 날아드는 중 📰",
+                minigame: "미니게임 경쟁 시작 🎮",
+                auction: "실시간 경매 긴장감 폭발 🔨",
+                past: "추억의 사건이 다시 등장 📚",
+                familyCard: "가족 이벤트 카드 발동 🎁",
+                ranking: "오늘의 순위 집계 중 🏆",
+                idle: "다음 턴을 기다리는 중 🌿",
+                finished: "시즌 종료 🎉",
+            };
+            return map[phase] || "가족 시장 진행 중";
+        }
+
+        // ------------------------------------------------------------------
+        // 토스트 / 모달
+        // ------------------------------------------------------------------
+        function showToast(text, type = "info") {
+            const palette = {
+                info: "from-sky to-lilac text-slate-800",
+                success: "from-mint to-sky text-slate-800",
+                error: "from-blush to-peach text-slate-800",
+                special: "from-berry to-peach text-white",
+            };
+            const toast = document.createElement("div");
+            toast.className = `pointer-events-auto rounded-3xl bg-gradient-to-r ${palette[type]} px-5 py-4 text-sm font-black shadow-fluffy animate-pop`;
+            toast.textContent = text;
+            toastContainer.appendChild(toast);
+            setTimeout(() => toast.remove(), 2800);
+        }
+
+        function closeModal() {
+            if (currentModalCleanup) {
+                currentModalCleanup();
+                currentModalCleanup = null;
+            }
+            modalRoot.innerHTML = "";
+        }
+
+        function openModal({ title, subtitle = "", content = "", wide = false, closable = true }) {
+            closeModal();
+            modalRoot.innerHTML = `
+                <div class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4">
+                    <div class="glass-card animate-pop w-full ${wide ? "max-w-5xl" : "max-w-2xl"} rounded-[34px] p-5 md:p-7">
+                        <div class="mb-4 flex items-start justify-between gap-4">
+                            <div>
+                                <h3 class="text-2xl font-black">${title}</h3>
+                                ${subtitle ? `<p class="mt-1 text-sm font-semibold text-slatewarm dark:text-slate-300">${subtitle}</p>` : ""}
+                            </div>
+                            ${closable ? `<button id="modalCloseBtn" class="family-btn rounded-full bg-white px-3 py-2 text-sm font-black shadow-fluffy dark:bg-white/10">✕</button>` : ""}
+                        </div>
+                        <div id="modalContent">${content}</div>
+                    </div>
+                </div>
+            `;
+
+            if (closable) {
+                document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
+            }
+        }
+
+        function showInfoModal(title, lines, buttonText = "확인", wide = false) {
+            return new Promise((resolve) => {
+                openModal({
+                    title,
+                    subtitle: "가족 시장 이벤트 알림",
+                    wide,
+                    closable: false,
+                    content: `
+                        <div class="space-y-3">
+                            ${lines.map((line) => `<div class="rounded-[24px] bg-white/75 p-4 text-sm font-semibold shadow-fluffy dark:bg-white/10">${line}</div>`).join("")}
+                            <button id="infoModalBtn" class="family-btn w-full rounded-2xl bg-gradient-to-r from-peach to-berry px-4 py-3 text-sm font-black text-white shadow-button">${buttonText}</button>
+                        </div>
+                    `,
+                });
+                document.getElementById("infoModalBtn").addEventListener("click", () => {
+                    closeModal();
+                    resolve();
+                });
+            });
+        }
+
+        // ------------------------------------------------------------------
+        // 렌더링
+        // ------------------------------------------------------------------
+        function renderAvatars() {
+            avatarGrid.innerHTML = AVATARS.map((avatar) => `
+                <button data-avatar="${avatar}" class="avatar-choice family-btn rounded-[24px] border border-transparent bg-white/80 p-4 text-3xl shadow-fluffy dark:bg-white/10 ${avatar === selectedAvatar ? "active" : ""}">
+                    ${avatar}
+                </button>
+            `).join("");
+
+            avatarGrid.querySelectorAll("[data-avatar]").forEach((button) => {
+                button.addEventListener("click", () => {
+                    selectedAvatar = button.dataset.avatar;
+                    saveLocalProfile({ nickname: nicknameInput.value.trim(), avatar: selectedAvatar });
+                    renderAvatars();
+                });
+            });
+        }
+
+        function toggleScreen(screen) {
+            landingScreen.classList.toggle("hidden", screen !== "landing");
+            lobbyScreen.classList.toggle("hidden", screen !== "lobby");
+            gameScreen.classList.toggle("hidden", screen !== "game");
+        }
+
+        function renderHeader() {
+            const marketState = market();
+            dayBadge.textContent = `Day ${marketState?.day || 0}`;
+            playerCountBadge.textContent = `${connectedPlayers().length} / ${MAX_PLAYERS}명`;
+            cashBadge.textContent = formatWon(myPlayer()?.cash || 0);
+            assetBadge.textContent = formatWon(myTotalAssets());
+            roomCodeBadge.textContent = isLocalTestMode ? "LOCAL" : (currentRoomCode || "------");
+            phaseBadge.textContent = phaseLabel();
+            marketMoodBadge.textContent = currentMoodText();
+            latestNewsText.textContent = latestNews();
+            latestPastText.textContent = latestPastEventText();
+            latestFamilyCardText.textContent = latestFamilyCardTextValue();
+            inviteLinkInput.value = isLocalTestMode
+                ? "테스트 모드에서는 초대 링크가 생성되지 않습니다."
+                : (currentRoomCode ? buildInviteLink(currentRoomCode) : "방을 만든 뒤 초대 링크가 여기에 표시됩니다.");
+            copyInviteLinkBtn.disabled = !currentRoomCode || isLocalTestMode;
+
+            const myYield = roomSettings().initialCash ? ((myTotalAssets() - roomSettings().initialCash) / roomSettings().initialCash) * 100 : 0;
+            yieldBadge.textContent = `${myYield >= 0 ? "+" : ""}${myYield.toFixed(2)}%`;
+
+            readyBtn.textContent = myPlayer()?.ready ? "🟢 Ready 완료" : "✅ Ready";
+            readyBtn.className = myPlayer()?.ready
+                ? "family-btn rounded-full bg-gradient-to-r from-mint to-sky px-5 py-3 text-sm font-black text-slate-800 shadow-fluffy"
+                : "family-btn rounded-full bg-white px-5 py-3 text-sm font-black text-slate-700 shadow-fluffy dark:bg-white/10 dark:text-white";
+
+            hostBadgeLobby.textContent = isHost() ? "호스트" : "게스트";
+            lobbyRoomCode.textContent = isLocalTestMode ? "LOCAL" : (currentRoomCode || "------");
+            hostStartBtn.disabled = !canHostStart();
+            hostNextDayBtn.disabled = !canHostAdvanceTurn();
+            replayBtn.disabled = !(isHost() && roomState?.status === "finished");
+        }
+
+        function phaseLabel() {
+            const phase = market()?.phase || (roomState?.status === "lobby" ? "lobby" : "idle");
+            const labels = {
+                lobby: "로비 대기 중",
+                news: "📰 뉴스 이벤트 진행",
+                minigame: "🎮 미니게임 진행",
+                auction: "🔨 정보 경매 진행",
+                past: "📚 과거 사건 진행",
+                familyCard: "🎁 가족 카드 진행",
+                ranking: "🏆 오늘의 순위 발표",
+                idle: "다음 턴 대기",
+                finished: "🎉 게임 종료",
+            };
+            return labels[phase] || "진행 중";
+        }
+
+        function renderLobbyPlayers() {
+            const players = roomPlayers().sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+            const readyCount = players.filter((player) => player.ready).length;
+            readySummary.textContent = `${readyCount} / ${players.length} Ready`;
+
+            lobbyPlayerList.innerHTML = players.map((player) => `
+                <div class="rounded-[24px] bg-white/75 p-4 shadow-fluffy dark:bg-white/10">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blush to-sky text-2xl">${player.avatar || "🐻"}</div>
+                            <div>
+                                <p class="text-base font-black">${player.nickname || "익명 플레이어"} ${player.uid === roomState?.hostUid ? "👑" : ""}</p>
+                                <p class="mt-1 text-xs font-semibold text-slatewarm dark:text-slate-300">
+                                    ${player.connected === false ? "오프라인" : "온라인"} · 자산 ${formatWon(playerTotalAssets(player))}
+                                </p>
+                            </div>
+                        </div>
+                        <span class="rounded-full px-3 py-1 text-xs font-black ${player.ready ? "bg-mint text-slate-800" : "bg-white text-slate-700 dark:bg-white/10 dark:text-white"}">
+                            ${player.ready ? "READY" : "대기 중"}
+                        </span>
+                    </div>
+                </div>
+            `).join("");
+
+            const transferable = players.filter((player) => player.uid !== currentUser?.uid && player.connected !== false);
+            hostTransferArea.innerHTML = transferable.length === 0
+                ? `<p class="text-sm font-semibold text-slatewarm dark:text-slate-300">위임 가능한 플레이어가 없습니다.</p>`
+                : transferable.map((player) => `
+                    <button data-transfer="${player.uid}" class="family-btn w-full rounded-2xl bg-white px-4 py-3 text-left text-sm font-black text-slate-700 shadow-fluffy dark:bg-white/10 dark:text-white ${!isHost() ? "opacity-50" : ""}">
+                        ${player.avatar || "🐻"} ${player.nickname} 에게 호스트 위임
+                    </button>
+                `).join("");
+
+            hostTransferArea.querySelectorAll("[data-transfer]").forEach((button) => {
+                button.addEventListener("click", async () => {
+                    if (!isHost()) return;
+                    await transferHost(button.dataset.transfer);
+                });
+            });
+        }
+
+        function renderStocks() {
+            const marketState = market();
+            if (!marketState?.stocks) return;
+
+            stockList.innerHTML = STOCKS.map((stock) => {
+                const data = marketState.stocks[stock.name];
+                const lastChange = (data?.lastChange || 0) * 100;
+                const owned = myPlayer()?.portfolio?.[stock.name] || 0;
+                return `
+                    <button data-stock="${stock.name}" class="stock-item family-btn w-full rounded-[24px] border border-transparent bg-white/75 p-4 text-left shadow-fluffy dark:bg-white/10 ${selectedStock === stock.name ? "active" : ""}">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-2xl">${stock.emoji}</span>
+                                    <p class="text-base font-black">${stock.name}</p>
+                                </div>
+                                <p class="mt-2 text-lg font-black">${formatWon(data.price)}</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="rounded-full px-3 py-1 text-xs font-black ${lastChange >= 0 ? "bg-mint text-slate-800" : "bg-blush text-slate-800"}">
+                                    ${lastChange >= 0 ? "▲" : "▼"} ${formatAbsPercent(lastChange)}
+                                </span>
+                                <p class="mt-3 text-xs font-semibold text-slatewarm dark:text-slate-300">보유 ${owned}주</p>
+                            </div>
+                        </div>
+                    </button>
+                `;
+            }).join("");
+
+            stockList.querySelectorAll("[data-stock]").forEach((button) => {
+                button.addEventListener("click", () => {
+                    selectedStock = button.dataset.stock;
+                    renderStocks();
+                    renderTradePanel();
+                    renderChart();
+                });
+            });
+        }
+
+        function renderPortfolio() {
+            const player = myPlayer();
+            const marketState = market();
+            if (!player || !marketState?.stocks) return;
+
+            const ownedStocks = STOCKS.filter((stock) => (player.portfolio?.[stock.name] || 0) > 0);
+            if (ownedStocks.length === 0) {
+                portfolioList.innerHTML = `<div class="rounded-[24px] bg-white/75 p-4 text-sm font-semibold shadow-fluffy dark:bg-white/10">아직 보유 종목이 없습니다.</div>`;
+                return;
+            }
+
+            const total = playerTotalAssets(player);
+            portfolioList.innerHTML = ownedStocks.map((stock) => {
+                const qty = player.portfolio[stock.name];
+                const value = qty * marketState.stocks[stock.name].price;
+                const ratio = total > 0 ? (value / total) * 100 : 0;
+                return `
+                    <div class="rounded-[24px] bg-white/75 p-4 shadow-fluffy dark:bg-white/10">
+                        <div class="mb-2 flex items-center justify-between gap-3">
+                            <p class="text-sm font-black">${stock.emoji} ${stock.name}</p>
+                            <p class="text-sm font-black">${formatWon(value)}</p>
+                        </div>
+                        <div class="mb-2 flex items-center justify-between text-xs font-semibold text-slatewarm dark:text-slate-300">
+                            <span>${qty}주 보유</span>
+                            <span>${ratio.toFixed(1)}%</span>
+                        </div>
+                        <div class="h-2 overflow-hidden rounded-full bg-slate-200/70 dark:bg-white/10">
+                            <div class="h-full rounded-full" style="width:${ratio}%; background:${stock.color};"></div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function renderTradePanel() {
+            const player = myPlayer();
+            const marketState = market();
+            if (!player || !marketState?.stocks) return;
+
+            const stock = marketState.stocks[selectedStock];
+            const config = stockByName(selectedStock);
+            const ownedQty = player.portfolio?.[selectedStock] || 0;
+            const maxQty = Math.floor((player.cash || 0) / stock.price);
+            const changeRate = (stock.lastChange || 0) * 100;
+
+            selectedStockTitle.textContent = `${config.emoji} ${selectedStock}`;
+            selectedPriceBadge.textContent = formatWon(stock.price);
+            ownedShares.textContent = `${ownedQty}주`;
+            ownedValue.textContent = formatWon(ownedQty * stock.price);
+            maxBuyable.textContent = `${maxQty}주`;
+
+            selectedStockMeta.innerHTML = `
+                <span class="rounded-full bg-white px-3 py-1 text-xs font-black shadow-fluffy dark:bg-white/10">현재가 ${formatWon(stock.price)}</span>
+                <span class="rounded-full px-3 py-1 text-xs font-black ${changeRate >= 0 ? "bg-mint text-slate-800" : "bg-blush text-slate-800"}">
+                    ${changeRate >= 0 ? "▲" : "▼"} ${formatAbsPercent(changeRate)}
+                </span>
+                <span class="rounded-full bg-white px-3 py-1 text-xs font-black shadow-fluffy dark:bg-white/10">변동성 ${(stock.volatility * 100).toFixed(1)}%</span>
+            `;
+        }
+
+        function renderLeaderboard() {
+            const board = leaderboardData();
+            leaderboardList.innerHTML = board.map((player, index) => `
+                <div class="rounded-[24px] ${player.uid === currentUser?.uid ? "bg-gradient-to-r from-peach to-berry text-white" : "bg-white/75 dark:bg-white/10"} p-4 shadow-fluffy">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/70 text-2xl text-slate-800">${player.avatar || "🐻"}</div>
+                            <div>
+                                <p class="text-sm font-black">${index + 1}위 · ${player.nickname}</p>
+                                <p class="mt-1 text-xs font-semibold ${player.uid === currentUser?.uid ? "text-white/80" : "text-slatewarm dark:text-slate-300"}">
+                                    ${player.uid === roomState?.hostUid ? "호스트 👑" : "플레이어"} ${player.ready ? "· READY" : ""}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm font-black">${formatWon(player.totalAssets)}</p>
+                            <p class="mt-1 text-xs font-semibold ${player.uid === currentUser?.uid ? "text-white/80" : "text-slatewarm dark:text-slate-300"}">
+                                현금 ${formatWon(player.cash || 0)}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function renderChat() {
+            const entries = chatEntries();
+            if (!entries.length) {
+                chatList.innerHTML = `<div class="rounded-[24px] bg-white/75 p-4 text-sm font-semibold shadow-fluffy dark:bg-white/10">아직 채팅이 없습니다. 첫 메시지를 보내보세요.</div>`;
+                return;
+            }
+
+            chatList.innerHTML = entries.map((entry) => {
+                const mine = entry.uid === currentUser?.uid;
+                return `
+                    <div class="flex ${mine ? "justify-end" : "justify-start"}">
+                        <div class="${mine ? "chat-bubble-own" : "chat-bubble-other"} max-w-[85%] rounded-[24px] px-4 py-3 shadow-fluffy">
+                            <div class="mb-1 flex items-center gap-2 text-xs font-black ${mine ? "text-white/85" : "text-slatewarm dark:text-slate-300"}">
+                                <span>${entry.avatar || "🐻"}</span>
+                                <span>${entry.nickname}</span>
+                            </div>
+                            <p class="text-sm font-semibold">${entry.text}</p>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            chatList.scrollTop = chatList.scrollHeight;
+        }
+
+        function renderLogs() {
+            const entries = logEntries();
+            if (!entries.length) {
+                logList.innerHTML = `<div class="rounded-[24px] bg-white/75 p-4 text-sm font-semibold shadow-fluffy dark:bg-white/10">게임 로그가 여기에 쌓입니다.</div>`;
+                return;
+            }
+
+            logList.innerHTML = entries.map((entry) => `
+                <div class="rounded-[24px] bg-white/75 p-4 shadow-fluffy dark:bg-white/10">
+                    <div class="mb-2 flex items-center justify-between gap-2">
+                        <span class="rounded-full bg-lilac px-3 py-1 text-[11px] font-black text-berry dark:bg-white/10 dark:text-white">${entry.category}</span>
+                        <span class="text-[11px] font-semibold text-slatewarm dark:text-slate-300">Day ${entry.day || 0}</span>
+                    </div>
+                    <p class="text-sm font-semibold">${entry.message}</p>
+                </div>
+            `).join("");
+        }
+
+        function renderChartButtons() {
+            document.querySelectorAll(".chart-tab").forEach((button) => {
+                const active = button.dataset.chartTab === currentChartTab;
+                button.className = active
+                    ? "chart-tab family-btn rounded-full bg-berry px-4 py-2 text-sm font-black text-white shadow-button"
+                    : "chart-tab family-btn rounded-full bg-white px-4 py-2 text-sm font-black text-slate-700 shadow-fluffy dark:bg-white/10 dark:text-white";
+            });
+        }
+
+        function renderChart() {
+            const marketState = market();
+            const player = myPlayer();
+            if (!marketState?.stocks || !player) return;
+
+            const stock = marketState.stocks[selectedStock];
+            const stockColor = stockByName(selectedStock).color;
+            const labels = currentChartTab === "stock"
+                ? stock.history.map((_, index) => (index === 0 ? "시작" : `Day ${index}`))
+                : (player.assetHistory || [roomSettings().initialCash]).map((_, index) => (index === 0 ? "시작" : `Day ${index}`));
+            const values = currentChartTab === "stock" ? stock.history : (player.assetHistory || [roomSettings().initialCash]);
+            const label = currentChartTab === "stock" ? `${selectedStock} 가격` : "내 자산 추이";
+            const color = currentChartTab === "stock" ? stockColor : "#7f5af0";
+            const ctx = document.getElementById("mainChart");
+
+            if (mainChart) {
+                mainChart.destroy();
+            }
+
+            mainChart = new Chart(ctx, {
+                type: "line",
+                data: {
+                    labels,
+                    datasets: [{
+                        label,
+                        data: values,
+                        borderColor: color,
+                        backgroundColor: `${color}22`,
+                        fill: true,
+                        borderWidth: 3,
+                        tension: 0.35,
+                        pointRadius: 3,
+                        pointHoverRadius: 5,
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: document.documentElement.classList.contains("dark") ? "#f5f2ff" : "#2d2738",
+                                font: { weight: "bold" },
+                            },
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label(context) {
+                                    return `${context.dataset.label}: ${formatWon(context.raw)}`;
+                                },
+                            },
+                        },
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                color: document.documentElement.classList.contains("dark") ? "#d9d0ea" : "#6b6478",
+                            },
+                            grid: {
+                                color: document.documentElement.classList.contains("dark") ? "rgba(255,255,255,0.06)" : "rgba(127,90,240,0.08)",
+                            },
+                        },
+                        y: {
+                            ticks: {
+                                color: document.documentElement.classList.contains("dark") ? "#d9d0ea" : "#6b6478",
+                                callback(value) {
+                                    return formatWon(value);
+                                },
+                            },
+                            grid: {
+                                color: document.documentElement.classList.contains("dark") ? "rgba(255,255,255,0.06)" : "rgba(127,90,240,0.08)",
+                            },
+                        },
+                    },
+                },
+            });
+        }
+
+        function renderAll() {
+            renderHeader();
+            renderLobbyPlayers();
+            renderStocks();
+            renderPortfolio();
+            renderTradePanel();
+            renderLeaderboard();
+            renderChat();
+            renderLogs();
+            renderChartButtons();
+            renderChart();
+
+            if (!currentRoomCode) {
+                toggleScreen("landing");
+                return;
+            }
+
+            if (roomState?.status === "lobby") {
+                toggleScreen("lobby");
+            } else {
+                toggleScreen("game");
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // Firebase 데이터 생성 / 방 생성
+        // ------------------------------------------------------------------
+        function createStocksState() {
+            const stocks = {};
+            STOCKS.forEach((stock) => {
+                stocks[stock.name] = {
+                    name: stock.name,
+                    price: stock.price,
+                    volatility: stock.volatility,
+                    lastChange: 0,
+                    history: [stock.price],
+                };
+            });
+            return stocks;
+        }
+
+        function createPortfolio() {
+            const portfolio = {};
+            STOCKS.forEach((stock) => {
+                portfolio[stock.name] = 0;
+            });
+            return portfolio;
+        }
+
+        function createPastEvents() {
+            return PAST_EVENT_TEMPLATES.map(([title, stock, effect]) => {
+                const originalDay = Math.floor(Math.random() * 30) + 1;
+                return {
+                    originalDay,
+                    stock,
+                    effect,
+                    description: `과거 Day ${originalDay}에 '${title}' 사건이 있었다.`,
+                    triggerCount: 0,
+                };
+            });
+        }
+
+        function createRoomPayload(hostUid, nickname, avatar) {
+            const settings = {
+                maxDays: 30,
+                initialCash: 1000000,
+                difficulty: "normal",
+            };
+
+            return {
+                createdAt: now(),
+                status: "lobby",
+                hostUid,
+                settings,
+                market: {
+                    day: 0,
+                    phase: "lobby",
+                    turnNonce: 0,
+                    maxPlayers: MAX_PLAYERS,
+                    turnBusy: false,
+                    selectedMinigame: null,
+                    latestNews: null,
+                    latestPastEvent: null,
+                    latestFamilyCard: null,
+                    latestAuction: null,
+                    pendingInfoEffects: [],
+                    stocks: createStocksState(),
+                    logs: {},
+                    dayRanking: [],
+                    finalRanking: [],
+                    turnEndAt: 0,
+                    lastProcessedTurn: 0,
+                    pastEvents: createPastEvents(),
+                },
+                players: {
+                    [hostUid]: {
+                        nickname,
+                        avatar,
+                        ready: false,
+                        connected: true,
+                        joinedAt: now(),
+                        cash: settings.initialCash,
+                        portfolio: createPortfolio(),
+                        assetHistory: [settings.initialCash],
+                        isHost: true,
+                        lastActiveAt: now(),
+                    },
+                },
+                chat: {},
+                submissions: {
+                    minigame: {},
+                    auction: {},
+                },
+            };
+        }
+
+        function createLocalRoomPayload(nickname, avatar) {
+            const payload = createRoomPayload(currentUser.uid, nickname, avatar);
+            payload.status = "playing";
+            payload.market.phase = "idle";
+            return payload;
+        }
+
+        function enterLocalTestMode() {
+            const nickname = nicknameInput.value.trim() || "로컬 플레이어";
+            saveLocalProfile({ nickname, avatar: selectedAvatar });
+            if (!currentUser) {
+                currentUser = { uid: "local-user" };
+            }
+            isLocalTestMode = true;
+            currentRoomCode = "LOCAL";
+            roomState = createLocalRoomPayload(nickname, selectedAvatar);
+            shownRankingTurn = null;
+            shownFinalTurn = null;
+            minigameOpenForTurn = null;
+            auctionOpenForTurn = null;
+            saveLastRoom("LOCAL");
+            status("Firebase 없이 테스트 모드로 실행 중입니다.");
+            showToast("테스트 모드가 시작되었습니다.", "success");
+            renderAll();
+        }
+
+        async function createRoom() {
+            const nickname = nicknameInput.value.trim();
+            if (!nickname) {
+                showToast("닉네임을 먼저 입력해주세요.", "error");
+                return;
+            }
+            if (!firebaseEnabled) {
+                showToast("Firebase가 꺼져 있어 테스트 모드로 시작합니다.", "info");
+                enterLocalTestMode();
+                return;
+            }
+
+            saveLocalProfile({ nickname, avatar: selectedAvatar });
+
+            for (let attempt = 0; attempt < 8; attempt += 1) {
+                const code = makeRoomCode();
+                const roomRef = ref(db, `rooms/${code}`);
+                const result = await runTransaction(roomRef, (room) => {
+                    if (room) return;
+                    return createRoomPayload(currentUser.uid, nickname, selectedAvatar);
+                });
+
+                if (result.committed) {
+                    showToast(`방 ${code} 를 만들었습니다.`, "success");
+                    playSound("success");
+                    await enterRoom(code, true);
+                    return;
+                }
+            }
+
+            showToast("방 코드 생성에 실패했습니다. 다시 시도해주세요.", "error");
+        }
+
+        async function joinRoom(codeInput) {
+            const code = codeInput.trim().toUpperCase();
+            const nickname = nicknameInput.value.trim();
+            if (!nickname) {
+                showToast("닉네임을 먼저 입력해주세요.", "error");
+                return;
+            }
+            if (!firebaseEnabled) {
+                showToast("Firebase 연결이 꺼져 있어 멀티플레이 입장은 불가능합니다. 테스트 모드를 사용해주세요.", "error");
+                return;
+            }
+            if (!code || code.length !== 6) {
+                showToast("6자리 방 코드를 입력해주세요.", "error");
+                return;
+            }
+
+            saveLocalProfile({ nickname, avatar: selectedAvatar });
+            const roomRef = ref(db, `rooms/${code}`);
+            const snap = await get(roomRef);
+            if (!snap.exists()) {
+                showToast("존재하지 않는 방 코드입니다.", "error");
+                return;
+            }
+
+            const room = snap.val();
+            const players = room.players || {};
+            const count = Object.keys(players).length;
+            if (room.status !== "lobby" && !players[currentUser.uid]) {
+                showToast("이미 진행 중인 방에는 새로 입장할 수 없습니다.", "error");
+                return;
+            }
+            if (!players[currentUser.uid] && count >= MAX_PLAYERS) {
+                showToast("이 방은 이미 가득 찼습니다.", "error");
+                return;
+            }
+
+            await enterRoom(code, false);
+        }
+
+        async function enterRoom(code, isHostCreator) {
+            currentRoomCode = code;
+            saveLastRoom(code);
+            status(`방 ${code} 에 입장 중입니다...`);
+
+            const roomRef = ref(db, `rooms/${code}`);
+            const playerRef = ref(db, `rooms/${code}/players/${currentUser.uid}`);
+            const snap = await get(roomRef);
+            const room = snap.val();
+            const settings = room.settings || { initialCash: 1000000 };
+            const existingPlayer = room.players?.[currentUser.uid];
+
+            await set(playerRef, {
+                nickname: nicknameInput.value.trim(),
+                avatar: selectedAvatar,
+                ready: existingPlayer?.ready || false,
+                connected: true,
+                joinedAt: existingPlayer?.joinedAt || now(),
+                cash: existingPlayer?.cash ?? settings.initialCash,
+                portfolio: existingPlayer?.portfolio || createPortfolio(),
+                assetHistory: existingPlayer?.assetHistory || [settings.initialCash],
+                isHost: isHostCreator || room.hostUid === currentUser.uid,
+                lastActiveAt: now(),
+                lastFamilyCard: existingPlayer?.lastFamilyCard || null,
+            });
+
+            // 연결이 끊기면 connected 상태만 false로 바꿉니다.
+            onDisconnect(ref(db, `rooms/${code}/players/${currentUser.uid}/connected`)).set(false);
+            onDisconnect(ref(db, `rooms/${code}/players/${currentUser.uid}/lastActiveAt`)).set(now());
+
+            subscribeToRoom(code);
+            showToast(`방 ${code} 에 입장했습니다.`, "success");
+            playSound("click");
+        }
+
+        function subscribeToRoom(code) {
+            if (roomUnsubscribe) {
+                roomUnsubscribe();
+                roomUnsubscribe = null;
+            }
+
+            const roomRef = ref(db, `rooms/${code}`);
+            const unsubscribe = onValue(roomRef, async (snapshot) => {
+                roomState = snapshot.val();
+
+                if (!roomState) {
+                    currentRoomCode = null;
+                    saveLastRoom("");
+                    toggleScreen("landing");
+                    showToast("방이 종료되었거나 삭제되었습니다.", "error");
+                    return;
+                }
+
+                await maybeClaimHost();
+                handlePhaseSideEffects();
+                renderAll();
+            });
+
+            roomUnsubscribe = unsubscribe;
+        }
+
+        async function leaveRoom() {
+            if (!currentRoomCode || !currentUser) return;
+            if (isLocalTestMode) {
+                isLocalTestMode = false;
+                currentRoomCode = null;
+                roomState = null;
+                toggleScreen("landing");
+                status(firebaseEnabled ? "방에서 나왔습니다." : "테스트 모드를 종료했습니다.");
+                closeModal();
+                showToast("테스트 모드를 종료했습니다.", "info");
+                return;
+            }
+            const leavingCode = currentRoomCode;
+            const players = connectedPlayers();
+
+            if (isHost()) {
+                const nextHost = players
+                    .filter((player) => player.uid !== currentUser.uid)
+                    .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0))[0];
+                if (nextHost) {
+                    await transferHost(nextHost.uid, true);
+                }
+            }
+
+            await update(ref(db, `rooms/${leavingCode}/players/${currentUser.uid}`), {
+                connected: false,
+                ready: false,
+                isHost: false,
+                lastActiveAt: now(),
+            });
+
+            if (roomUnsubscribe) {
+                roomUnsubscribe();
+                roomUnsubscribe = null;
+            }
+
+            currentRoomCode = null;
+            roomState = null;
+            toggleScreen("landing");
+            status("방에서 나왔습니다.");
+            closeModal();
+            showToast("방에서 나갔습니다.", "info");
+        }
+
+        async function transferHost(targetUid, silent = false) {
+            if (!currentRoomCode || !isHost()) return;
+            const players = roomPlayers();
+            const updates = {};
+            players.forEach((player) => {
+                updates[`rooms/${currentRoomCode}/players/${player.uid}/isHost`] = player.uid === targetUid;
+            });
+            updates[`rooms/${currentRoomCode}/hostUid`] = targetUid;
+            await update(ref(db), updates);
+            if (!silent) {
+                showToast("호스트 권한을 위임했습니다.", "success");
+            }
+        }
+
+        async function maybeClaimHost() {
+            if (!currentRoomCode || !roomState) return;
+            const hostPlayer = roomState.players?.[roomState.hostUid];
+            if (hostPlayer && hostPlayer.connected !== false) return;
+
+            const nextHost = connectedPlayers().sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0))[0];
+            if (!nextHost || nextHost.uid !== currentUser.uid) return;
+
+            const updates = {};
+            roomPlayers().forEach((player) => {
+                updates[`rooms/${currentRoomCode}/players/${player.uid}/isHost`] = player.uid === nextHost.uid;
+            });
+            updates[`rooms/${currentRoomCode}/hostUid`] = nextHost.uid;
+            await update(ref(db), updates);
+            showToast("호스트가 자동으로 위임되었습니다.", "special");
+        }
+
+        // ------------------------------------------------------------------
+        // 설정 / Ready / 게임 시작
+        // ------------------------------------------------------------------
+        async function saveSettings() {
+            if (!currentRoomCode || !isHost()) {
+                showToast("호스트만 설정을 저장할 수 있습니다.", "error");
+                return;
+            }
+            if (roomState?.status !== "lobby") {
+                showToast("로비 상태에서만 설정할 수 있습니다.", "error");
+                return;
+            }
+
+            const maxDays = Math.max(5, Math.min(60, Number(settingMaxDays.value) || 30));
+            const initialCash = Math.max(100000, Number(settingInitialCash.value) || 1000000);
+            const difficulty = settingDifficulty.value || "normal";
+
+            await update(ref(db, `rooms/${currentRoomCode}/settings`), {
+                maxDays,
+                initialCash,
+                difficulty,
+            });
+            showToast("게임 설정을 저장했습니다.", "success");
+        }
+
+        async function toggleReady() {
+            if (!currentRoomCode || !currentUser) return;
+            const player = myPlayer();
+            if (!player) return;
+
+            if (roomState?.status !== "lobby") {
+                showToast("게임이 이미 시작되었습니다.", "error");
+                return;
+            }
+
+            await update(currentPlayerRef(), {
+                ready: !player.ready,
+                lastActiveAt: now(),
+            });
+            playSound("click");
+        }
+
+        function canHostStart() {
+            if (!isHost() || roomState?.status !== "lobby") return false;
+            const players = connectedPlayers();
+            return players.length >= 1 && players.every((player) => player.ready);
+        }
+
+        async function startGame() {
+            if (!canHostStart()) {
+                showToast("모든 플레이어가 Ready 상태여야 합니다.", "error");
+                return;
+            }
+
+            const settings = roomSettings();
+            const updates = {
+                [`rooms/${currentRoomCode}/status`]: "playing",
+                [`rooms/${currentRoomCode}/market/day`]: 0,
+                [`rooms/${currentRoomCode}/market/phase`]: "idle",
+                [`rooms/${currentRoomCode}/market/turnBusy`]: false,
+                [`rooms/${currentRoomCode}/market/turnNonce`]: 0,
+                [`rooms/${currentRoomCode}/market/selectedMinigame`]: null,
+                [`rooms/${currentRoomCode}/market/latestAuction`]: null,
+                [`rooms/${currentRoomCode}/market/latestNews`]: null,
+                [`rooms/${currentRoomCode}/market/latestPastEvent`]: null,
+                [`rooms/${currentRoomCode}/market/latestFamilyCard`]: null,
+                [`rooms/${currentRoomCode}/market/pendingInfoEffects`]: [],
+                [`rooms/${currentRoomCode}/market/stocks`]: createStocksState(),
+                [`rooms/${currentRoomCode}/market/pastEvents`]: createPastEvents(),
+                [`rooms/${currentRoomCode}/market/dayRanking`]: [],
+                [`rooms/${currentRoomCode}/market/finalRanking`]: [],
+                [`rooms/${currentRoomCode}/submissions/minigame`]: {},
+                [`rooms/${currentRoomCode}/submissions/auction`]: {},
+                [`rooms/${currentRoomCode}/chat`]: roomState.chat || {},
+            };
+
+            roomPlayers().forEach((player) => {
+                updates[`rooms/${currentRoomCode}/players/${player.uid}/cash`] = settings.initialCash;
+                updates[`rooms/${currentRoomCode}/players/${player.uid}/portfolio`] = createPortfolio();
+                updates[`rooms/${currentRoomCode}/players/${player.uid}/assetHistory`] = [settings.initialCash];
+                updates[`rooms/${currentRoomCode}/players/${player.uid}/ready`] = false;
+                updates[`rooms/${currentRoomCode}/players/${player.uid}/lastFamilyCard`] = null;
+                updates[`rooms/${currentRoomCode}/players/${player.uid}/lastMinigame`] = null;
+            });
+
+            await update(ref(db), updates);
+            await pushGameLog("시스템", "게임이 시작되었습니다.");
+            showToast("게임을 시작했습니다.", "success");
+            playSound("success");
+        }
+
+        async function replayGame() {
+            if (!isHost() || roomState?.status !== "finished") {
+                showToast("호스트만 리플레이를 시작할 수 있습니다.", "error");
+                return;
+            }
+
+            const settings = roomSettings();
+            const updates = {
+                [`rooms/${currentRoomCode}/status`]: "playing",
+                [`rooms/${currentRoomCode}/market/day`]: 0,
+                [`rooms/${currentRoomCode}/market/phase`]: "idle",
+                [`rooms/${currentRoomCode}/market/turnBusy`]: false,
+                [`rooms/${currentRoomCode}/market/turnNonce`]: 0,
+                [`rooms/${currentRoomCode}/market/selectedMinigame`]: null,
+                [`rooms/${currentRoomCode}/market/latestAuction`]: null,
+                [`rooms/${currentRoomCode}/market/latestNews`]: null,
+                [`rooms/${currentRoomCode}/market/latestPastEvent`]: null,
+                [`rooms/${currentRoomCode}/market/latestFamilyCard`]: null,
+                [`rooms/${currentRoomCode}/market/pendingInfoEffects`]: [],
+                [`rooms/${currentRoomCode}/market/stocks`]: createStocksState(),
+                [`rooms/${currentRoomCode}/market/pastEvents`]: createPastEvents(),
+                [`rooms/${currentRoomCode}/market/dayRanking`]: [],
+                [`rooms/${currentRoomCode}/market/finalRanking`]: [],
+                [`rooms/${currentRoomCode}/submissions/minigame`]: {},
+                [`rooms/${currentRoomCode}/submissions/auction`]: {},
+            };
+
+            roomPlayers().forEach((player) => {
+                updates[`rooms/${currentRoomCode}/players/${player.uid}/cash`] = settings.initialCash;
+                updates[`rooms/${currentRoomCode}/players/${player.uid}/portfolio`] = createPortfolio();
+                updates[`rooms/${currentRoomCode}/players/${player.uid}/assetHistory`] = [settings.initialCash];
+                updates[`rooms/${currentRoomCode}/players/${player.uid}/ready`] = false;
+                updates[`rooms/${currentRoomCode}/players/${player.uid}/lastFamilyCard`] = null;
+                updates[`rooms/${currentRoomCode}/players/${player.uid}/lastMinigame`] = null;
+            });
+
+            shownRankingTurn = null;
+            shownFinalTurn = null;
+            await update(ref(db), updates);
+            await pushGameLog("시스템", "같은 방에서 새 시즌이 다시 시작되었습니다.");
+            showToast("리플레이를 시작했습니다.", "success");
+        }
+
+        // ------------------------------------------------------------------
+        // 로그 / 채팅
+        // ------------------------------------------------------------------
+        async function pushGameLog(category, message) {
+            if (!currentRoomCode) return;
+            if (isLocalTestMode) {
+                const id = `local-log-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+                roomState.market.logs[id] = {
+                    category,
+                    message,
+                    createdAt: now(),
+                    day: market()?.day || 0,
+                };
+                renderLogs();
+                return;
+            }
+            await push(ref(db, `rooms/${currentRoomCode}/market/logs`), {
+                category,
+                message,
+                createdAt: now(),
+                day: market()?.day || 0,
+            });
+        }
+
+        async function sendChat() {
+            const text = chatInput.value.trim();
+            const player = myPlayer();
+            if (!text || !player || !currentRoomCode) return;
+            if (isLocalTestMode) {
+                const id = `local-chat-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+                roomState.chat[id] = {
+                    uid: currentUser.uid,
+                    nickname: player.nickname,
+                    avatar: player.avatar,
+                    text,
+                    createdAt: now(),
+                };
+                chatInput.value = "";
+                renderChat();
+                playSound("click");
+                return;
+            }
+
+            await push(ref(db, `rooms/${currentRoomCode}/chat`), {
+                uid: currentUser.uid,
+                nickname: player.nickname,
+                avatar: player.avatar,
+                text,
+                createdAt: now(),
+            });
+            chatInput.value = "";
+            playSound("click");
+        }
+
+        // ------------------------------------------------------------------
+        // 개인 거래
+        // ------------------------------------------------------------------
+        async function buyStock() {
+            const qty = Number(tradeQtyInput.value);
+            const player = myPlayer();
+            const marketState = market();
+            if (!player || !marketState?.stocks) return;
+            if (!Number.isInteger(qty) || qty <= 0) {
+                showToast("수량은 1 이상 정수여야 합니다.", "error");
+                return;
+            }
+
+            const stock = marketState.stocks[selectedStock];
+            const cost = stock.price * qty;
+            if ((player.cash || 0) < cost) {
+                showToast("현금이 부족합니다.", "error");
+                return;
+            }
+
+            if (isLocalTestMode) {
+                roomState.players[currentUser.uid].cash -= cost;
+                roomState.players[currentUser.uid].portfolio[selectedStock] += qty;
+                roomState.players[currentUser.uid].lastActiveAt = now();
+                await pushGameLog("거래", `${player.nickname}가 ${selectedStock} ${qty}주 매수 / ${formatWon(cost)}`);
+                showToast(`${selectedStock} ${qty}주 매수 완료`, "success");
+                renderAll();
+                return;
+            }
+
+            await runTransaction(currentPlayerRef(), (current) => {
+                if (!current) return current;
+                if ((current.cash || 0) < cost) return current;
+                current.cash -= cost;
+                current.portfolio[selectedStock] = (current.portfolio[selectedStock] || 0) + qty;
+                current.lastActiveAt = now();
+                return current;
+            });
+            await pushGameLog("거래", `${myPlayer()?.nickname || "플레이어"}가 ${selectedStock} ${qty}주 매수 / ${formatWon(cost)}`);
+            showToast(`${selectedStock} ${qty}주 매수 완료`, "success");
+            playSound("click");
+        }
+
+        async function sellStock() {
+            const qty = Number(tradeQtyInput.value);
+            const player = myPlayer();
+            const marketState = market();
+            if (!player || !marketState?.stocks) return;
+            if (!Number.isInteger(qty) || qty <= 0) {
+                showToast("수량은 1 이상 정수여야 합니다.", "error");
+                return;
+            }
+
+            const stock = marketState.stocks[selectedStock];
+            if ((player.portfolio?.[selectedStock] || 0) < qty) {
+                showToast("보유 수량보다 많이 팔 수 없습니다.", "error");
+                return;
+            }
+
+            const proceeds = stock.price * qty;
+            if (isLocalTestMode) {
+                roomState.players[currentUser.uid].cash += proceeds;
+                roomState.players[currentUser.uid].portfolio[selectedStock] -= qty;
+                roomState.players[currentUser.uid].lastActiveAt = now();
+                await pushGameLog("거래", `${player.nickname}가 ${selectedStock} ${qty}주 매도 / ${formatWon(proceeds)}`);
+                showToast(`${selectedStock} ${qty}주 매도 완료`, "success");
+                renderAll();
+                return;
+            }
+            await runTransaction(currentPlayerRef(), (current) => {
+                if (!current) return current;
+                if ((current.portfolio?.[selectedStock] || 0) < qty) return current;
+                current.cash += proceeds;
+                current.portfolio[selectedStock] -= qty;
+                current.lastActiveAt = now();
+                return current;
+            });
+            await pushGameLog("거래", `${myPlayer()?.nickname || "플레이어"}가 ${selectedStock} ${qty}주 매도 / ${formatWon(proceeds)}`);
+            showToast(`${selectedStock} ${qty}주 매도 완료`, "success");
+            playSound("click");
+        }
+
+        function fillMaxQty() {
+            const player = myPlayer();
+            const marketState = market();
+            if (!player || !marketState?.stocks) return;
+            const maxQty = Math.floor((player.cash || 0) / marketState.stocks[selectedStock].price);
+            tradeQtyInput.value = maxQty;
+        }
+
+        // ------------------------------------------------------------------
+        // 턴 진행 핵심 로직 (호스트 권한)
+        // ------------------------------------------------------------------
+        function canHostAdvanceTurn() {
+            return Boolean(
+                isHost()
+                && roomState?.status === "playing"
+                && !market()?.turnBusy
+                && (market()?.day || 0) < roomSettings().maxDays
+            );
+        }
+
+        function infoEffectsForToday(marketState) {
+            const effects = marketState.pendingInfoEffects || [];
+            return effects.filter((effect) => effect.targetDay === marketState.day);
+        }
+
+        function remainingInfoEffects(marketState) {
+            const effects = marketState.pendingInfoEffects || [];
+            return effects.filter((effect) => effect.targetDay !== marketState.day);
+        }
+
+        function applyMarketMovement(marketState) {
+            const stocks = structuredClone(marketState.stocks);
+            const todayEffects = infoEffectsForToday(marketState);
+            const effectMap = {};
+            todayEffects.forEach((effect) => {
+                if (!effectMap[effect.stock]) effectMap[effect.stock] = [];
+                effectMap[effect.stock].push(effect);
+            });
+
+            const lastDailyChanges = {};
+            Object.values(stocks).forEach((stock) => {
+                const baseReturn = gaussianRandom(0.002, stock.volatility);
+                let multiplier = 1 + baseReturn;
+                (effectMap[stock.name] || []).forEach((effect) => {
+                    multiplier *= 1 + effect.effect;
+                });
+                const oldPrice = stock.price;
+                stock.price = clampPrice(stock.price * multiplier);
+                stock.lastChange = stock.price / oldPrice - 1;
+                lastDailyChanges[stock.name] = stock.lastChange;
+            });
+
+            return {
+                stocks,
+                lastDailyChanges,
+                pendingInfoEffects: remainingInfoEffects(marketState),
+            };
+        }
+
+        function createMinigameDescriptor(marketState) {
+            const types = ["number", "quiz", "prediction", "rps", "speed", "lotto", "emotion", "vault"];
+            const type = randomChoice(types);
+            const difficulty = roomSettings().difficulty || "normal";
+
+            if (type === "number") {
+                const max = difficulty === "hard" ? 150 : difficulty === "easy" ? 50 : 100;
+                return {
+                    id: type,
+                    title: "숫자 맞추기",
+                    max,
+                    reward: difficulty === "hard" ? 110000 : difficulty === "easy" ? 70000 : 90000,
+                    penalty: 30000,
+                };
+            }
+
+            if (type === "quiz") {
+                const quiz = randomChoice(QUIZ_POOL);
+                return { id: type, title: "가족 퀴즈", ...quiz, reward: 70000, penalty: 25000 };
+            }
+
+            if (type === "prediction") {
+                const choices = sample(STOCKS.map((stock) => stock.name), 3);
+                return {
+                    id: type,
+                    title: "주가 예측",
+                    choices,
+                    lastDailyChanges: marketState.lastDailyChanges,
+                    reward: 80000,
+                    penalty: 20000,
+                };
+            }
+
+            if (type === "rps") {
+                return { id: type, title: "가위바위보", rewardWin: 80000, rewardDraw: 20000, penalty: 30000 };
+            }
+
+            if (type === "speed") {
+                return { id: type, title: "속도 클릭", duration: difficulty === "hard" ? 4 : 5, target: difficulty === "hard" ? 24 : 20 };
+            }
+
+            if (type === "lotto") {
+                return { id: type, title: "주식 로또", winning: sample([1, 2, 3, 4, 5, 6, 7], 3) };
+            }
+
+            if (type === "emotion") {
+                const card = randomChoice(DIALOGUE_CARDS);
+                return { id: type, title: "가족 대화 카드", ...card, reward: 65000, penalty: 20000 };
+            }
+
+            return { id: "vault", title: "임씨 은행 금고 털기" };
+        }
+
+        function createAuctionDescriptor() {
+            const templates = [
+                ["내일 {stock} {rate}% 상승 확정 수준의 호재 포착", "{sector} 쪽 분위기가 심상치 않습니다."],
+                ["내일 {stock} {rate}% 급락 가능성 높은 악재 감지", "시장에는 아직 자세한 이유가 돌지 않았습니다."],
+                ["{stock} 관련 특별 계약 소문 입수", "계약서 초안이 돌아다닌다는 얘기가 있습니다."],
+                ["{stock} 공급망 이슈 선반영 정보", "현장 관계자들이 한숨을 쉬고 있다는 소문입니다."],
+                ["{stock} 깜짝 배당/보상성 이벤트 첩보", "재무 담당자가 유독 바빠 보였다는 얘기입니다."],
+            ];
+
+            const chosenStocks = sample(STOCKS.map((stock) => stock.name), Math.random() > 0.5 ? 4 : 3);
+            const items = chosenStocks.map((stockName, index) => {
+                const effect = randomChoice([0.07, 0.09, 0.12, 0.15, -0.06, -0.08, -0.10, -0.13]);
+                const [titleTemplate, clueTemplate] = randomChoice(templates);
+                const sector = sectorHint(stockName);
+                return {
+                    id: `item-${index + 1}`,
+                    stock: stockName,
+                    effect,
+                    title: titleTemplate
+                        .replaceAll("{stock}", stockName)
+                        .replaceAll("{rate}", String(Math.abs(Math.round(effect * 100))))
+                        .replaceAll("{sector}", sector),
+                    clue: clueTemplate.replaceAll("{stock}", stockName).replaceAll("{sector}", sector),
+                };
+            });
+
+            return {
+                items,
+                deadline: now() + AUCTION_DURATION_MS,
+                results: [],
+            };
+        }
+
+        function sectorHint(stockName) {
+            const map = {
+                "시우전자": "전자",
+                "선우식품": "식품",
+                "선율엔터": "엔터",
+                "엄마화장품": "뷰티",
+                "아빠자동차": "자동차",
+                "임씨 은행": "금융",
+                "가족마트": "유통",
+            };
+            return map[stockName] || "시장";
+        }
+
+        async function hostAdvanceDay() {
+            if (isLocalTestMode) {
+                await runLocalTurn();
+                return;
+            }
+            if (!canHostAdvanceTurn()) {
+                showToast("지금은 다음 날을 진행할 수 없습니다.", "error");
+                return;
+            }
+
+            playSound("click");
+            const marketState = market();
+            const nextDay = (marketState.day || 0) + 1;
+            const turnNonce = (marketState.turnNonce || 0) + 1;
+            const moved = applyMarketMovement({ ...marketState, day: nextDay });
+            let latestNews = { headline: "오늘은 특별한 가족 뉴스가 없습니다." };
+
+            if (Math.random() <= 0.35) {
+                const pickedNews = randomChoice(NEWS_POOL);
+                latestNews = pickedNews;
+                Object.entries(pickedNews.effects).forEach(([name, rate]) => {
+                    const stock = moved.stocks[name];
+                    const oldPrice = stock.price;
+                    stock.price = clampPrice(stock.price * (1 + rate));
+                    stock.lastChange += rate;
+                    moved.lastDailyChanges[name] = (stock.price / oldPrice) - 1;
+                });
+            }
+
+            const minigame = createMinigameDescriptor({
+                ...marketState,
+                ...moved,
+                day: nextDay,
+            });
+
+            await update(ref(db, `rooms/${currentRoomCode}`), {
+                status: "playing",
+                [`market/day`]: nextDay,
+                [`market/phase`]: "news",
+                [`market/turnBusy`]: true,
+                [`market/turnNonce`]: turnNonce,
+                [`market/turnEndAt`]: now() + 1200,
+                [`market/lastProcessedTurn`]: turnNonce,
+                [`market/stocks`]: moved.stocks,
+                [`market/lastDailyChanges`]: moved.lastDailyChanges,
+                [`market/pendingInfoEffects`]: moved.pendingInfoEffects,
+                [`market/latestNews`]: latestNews,
+                [`market/selectedMinigame`]: minigame,
+                [`submissions/minigame/${turnNonce}`]: {},
+                [`submissions/auction/${turnNonce}`]: {},
+            });
+            await pushGameLog("뉴스", latestNews.headline);
+            if (latestNews.headline !== "오늘은 특별한 가족 뉴스가 없습니다.") {
+                playSound("news");
+            }
+        }
+
+        async function runLocalTurn() {
+            if (!roomState || !canHostAdvanceTurn()) {
+                showToast("테스트 모드에서도 더 이상 진행할 수 없습니다.", "error");
+                return;
+            }
+
+            const marketState = roomState.market;
+            const nextDay = (marketState.day || 0) + 1;
+            marketState.day = nextDay;
+            marketState.turnNonce += 1;
+            marketState.turnBusy = true;
+            marketState.phase = "news";
+
+            const moved = applyMarketMovement({ ...marketState, day: nextDay });
+            marketState.stocks = moved.stocks;
+            marketState.lastDailyChanges = moved.lastDailyChanges;
+            marketState.pendingInfoEffects = moved.pendingInfoEffects;
+
+            let latestNews = { headline: "오늘은 특별한 가족 뉴스가 없습니다." };
+            if (Math.random() <= 0.35) {
+                latestNews = randomChoice(NEWS_POOL);
+                Object.entries(latestNews.effects).forEach(([name, rate]) => {
+                    const stock = marketState.stocks[name];
+                    stock.price = clampPrice(stock.price * (1 + rate));
+                    stock.lastChange += rate;
+                });
+                playSound("news");
+            }
+            marketState.latestNews = latestNews;
+            await pushGameLog("뉴스", latestNews.headline);
+            renderAll();
+            await showInfoModal("📰 테스트 모드 뉴스", [latestNews.headline], "미니게임 시작");
+
+            marketState.phase = "minigame";
+            marketState.selectedMinigame = createMinigameDescriptor(marketState);
+            renderAll();
+            openMinigameModal();
+            await new Promise((resolve) => {
+                localMinigameResolver = resolve;
+            });
+
+            marketState.phase = "auction";
+            marketState.latestAuction = createAuctionDescriptor();
+            renderAll();
+            await openLocalAuctionModal();
+
+            marketState.phase = "past";
+            let latestPastEvent = { description: "오늘은 과거 사건이 재발생하지 않았습니다." };
+            if (Math.random() <= 0.15 && marketState.pastEvents.length) {
+                const index = Math.floor(Math.random() * marketState.pastEvents.length);
+                const event = marketState.pastEvents[index];
+                event.triggerCount = (event.triggerCount || 0) + 1;
+                const stock = marketState.stocks[event.stock];
+                stock.price = clampPrice(stock.price * (1 + event.effect));
+                stock.lastChange += event.effect;
+                latestPastEvent = {
+                    ...event,
+                    description: `${event.description} → ${event.stock} ${formatPercent(event.effect * 100)}`,
+                };
+            }
+            marketState.latestPastEvent = latestPastEvent;
+            await pushGameLog("과거사건", latestPastEvent.description);
+            await showInfoModal("📚 과거 사건", [latestPastEvent.description], "가족 카드 확인");
+
+            marketState.phase = "familyCard";
+            let latestFamilyCard = {
+                targetUid: currentUser.uid,
+                targetNickname: myPlayer().nickname,
+                title: "발동 없음",
+                description: "이번 턴에는 가족 카드가 발동하지 않았습니다.",
+            };
+            if (Math.random() <= 0.45) {
+                const card = randomChoice(FAMILY_EVENT_CARDS);
+                latestFamilyCard = {
+                    ...card,
+                    targetUid: currentUser.uid,
+                    targetNickname: myPlayer().nickname,
+                };
+                if (card.deltaCash) {
+                    roomState.players[currentUser.uid].cash = Math.max(0, roomState.players[currentUser.uid].cash + card.deltaCash);
+                }
+                if (card.stock) {
+                    const qty = roomState.players[currentUser.uid].portfolio[card.stock] || 0;
+                    if (qty > 0) {
+                        const bonus = Math.round(qty * (marketState.stocks[card.stock].price * Math.abs(card.effect)) * 0.4);
+                        roomState.players[currentUser.uid].cash += bonus;
+                        latestFamilyCard.description = `${card.description} 보유 중이라 ${formatWon(bonus)} 보너스!`;
+                    } else {
+                        latestFamilyCard.description = `${card.description} 하지만 해당 종목을 보유하지 않아 현금 변화는 없었습니다.`;
+                    }
+                }
+            }
+            marketState.latestFamilyCard = latestFamilyCard;
+            await pushGameLog("시스템", `가족 카드: ${latestFamilyCard.title}`);
+            await showInfoModal("🎁 가족 이벤트 카드", [`${latestFamilyCard.targetNickname} - ${latestFamilyCard.title}`, latestFamilyCard.description], "하루 마감");
+
+            Object.values(marketState.stocks).forEach((stock) => {
+                stock.history = [...(stock.history || []), stock.price];
+            });
+            roomState.players[currentUser.uid].assetHistory = [...(roomState.players[currentUser.uid].assetHistory || [roomSettings().initialCash]), myTotalAssets()];
+            marketState.dayRanking = [{
+                uid: currentUser.uid,
+                nickname: myPlayer().nickname,
+                avatar: myPlayer().avatar,
+                totalAssets: myTotalAssets(),
+            }];
+            marketState.turnBusy = false;
+            marketState.phase = marketState.day >= roomSettings().maxDays ? "finished" : "idle";
+            renderAll();
+
+            if (marketState.phase === "finished") {
+                marketState.finalRanking = marketState.dayRanking;
+                openFinalRankingModal();
+            } else {
+                openRankingModal();
+            }
+        }
+
+        function openLocalAuctionModal() {
+            return new Promise((resolve) => {
+                const auction = market().latestAuction;
+                openModal({
+                    title: "🔨 테스트 모드 정보 경매",
+                    subtitle: "싱글플레이 테스트에서는 원하는 카드 하나를 즉시 구매할 수 있습니다.",
+                    wide: true,
+                    closable: false,
+                    content: `
+                        <div data-modal-kind="auction" class="space-y-4">
+                            <div class="rounded-2xl bg-gradient-to-r from-sky to-lilac p-4 text-sm font-black text-slate-800 shadow-fluffy">
+                                현재 현금: ${formatWon(myPlayer()?.cash || 0)}
+                            </div>
+                            <div class="grid gap-4 md:grid-cols-2">
+                                ${auction.items.map((item) => `
+                                    <article class="rounded-[26px] bg-white/80 p-4 shadow-fluffy dark:bg-white/10">
+                                        <p class="text-base font-black">${item.title}</p>
+                                        <p class="mt-2 text-xs font-semibold text-slatewarm dark:text-slate-300">${item.clue}</p>
+                                        <div class="mt-4 flex gap-2">
+                                            <input data-local-bid="${item.id}" type="number" min="0" placeholder="지불 금액" class="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold outline-none dark:border-white/10 dark:bg-white/10" />
+                                            <button data-local-buy="${item.id}" class="family-btn rounded-2xl bg-gradient-to-r from-peach to-berry px-4 py-3 text-sm font-black text-white shadow-button">구매</button>
+                                        </div>
+                                    </article>
+                                `).join("")}
+                            </div>
+                            <button id="localAuctionSkipBtn" class="family-btn w-full rounded-2xl bg-white px-4 py-3 text-sm font-black text-slate-700 shadow-fluffy dark:bg-white/10 dark:text-white">건너뛰기</button>
+                        </div>
+                    `,
+                });
+
+                document.querySelectorAll("[data-local-buy]").forEach((button) => {
+                    button.addEventListener("click", async () => {
+                        const itemId = button.dataset.localBuy;
+                        const input = document.querySelector(`[data-local-bid="${itemId}"]`);
+                        const amount = Number(input.value);
+                        const item = auction.items.find((entry) => entry.id === itemId);
+                        if (!Number.isInteger(amount) || amount <= 0) {
+                            showToast("1원 이상 입력해주세요.", "error");
+                            return;
+                        }
+                        if (amount > myPlayer().cash) {
+                            showToast("현금이 부족합니다.", "error");
+                            return;
+                        }
+                        roomState.players[currentUser.uid].cash -= amount;
+                        market().pendingInfoEffects.push({
+                            targetDay: market().day + 1,
+                            stock: item.stock,
+                            effect: item.effect,
+                            ownerUid: currentUser.uid,
+                            ownerNickname: myPlayer().nickname,
+                            source: `${item.stock} 내부 정보`,
+                        });
+                        market().latestAuction.results = [{
+                            itemId: item.id,
+                            stock: item.stock,
+                            winnerUid: currentUser.uid,
+                            winnerNickname: myPlayer().nickname,
+                            amount,
+                            effect: item.effect,
+                            message: `${myPlayer().nickname} 낙찰 (${formatWon(amount)})`,
+                        }];
+                        await pushGameLog("경매", `${item.title} 낙찰 / ${formatWon(amount)}`);
+                        closeModal();
+                        resolve();
+                    });
+                });
+
+                document.getElementById("localAuctionSkipBtn").addEventListener("click", async () => {
+                    await pushGameLog("경매", "테스트 모드에서 경매를 건너뛰었습니다.");
+                    closeModal();
+                    resolve();
+                });
+            });
+        }
+
+        async function hostBeginMinigame() {
+            if (!isHost() || market()?.phase !== "news") return;
+            const turnNonce = market().turnNonce;
+            const deadline = now() + MINIGAME_DURATION_MS;
+            await update(ref(db, `rooms/${currentRoomCode}/market`), {
+                phase: "minigame",
+                turnEndAt: deadline,
+            });
+            await pushGameLog("미니게임", `${market().selectedMinigame.title} 미니게임이 시작되었습니다.`);
+        }
+
+        async function hostBeginAuction() {
+            if (!isHost() || market()?.phase !== "minigame") return;
+            const auction = createAuctionDescriptor();
+            await update(ref(db, `rooms/${currentRoomCode}/market`), {
+                phase: "auction",
+                latestAuction: auction,
+                turnEndAt: auction.deadline,
+            });
+            await pushGameLog("경매", "실시간 정보 경매가 시작되었습니다.");
+        }
+
+        async function hostFinalizeAuction() {
+            if (!isHost() || market()?.phase !== "auction") return;
+            const auction = market().latestAuction;
+            const submissions = roomState?.submissions?.auction?.[market().turnNonce] || {};
+            const players = roomState.players || {};
+            const results = [];
+            const pendingInfoEffects = [...(market().pendingInfoEffects || [])];
+
+            auction.items.forEach((item) => {
+                const itemBids = Object.entries(submissions)
+                    .filter(([, bid]) => bid.itemId === item.id)
+                    .map(([uid, bid]) => ({ uid, ...bid }))
+                    .sort((a, b) => {
+                        if (b.amount !== a.amount) return b.amount - a.amount;
+                        return (a.createdAt || 0) - (b.createdAt || 0);
+                    });
+
+                const winner = itemBids[0];
+                if (!winner || winner.amount <= 0) {
+                    results.push({ itemId: item.id, stock: item.stock, winnerUid: null, amount: 0, message: "낙찰자 없음" });
+                    return;
+                }
+
+                const player = players[winner.uid];
+                if (!player || (player.cash || 0) < winner.amount) {
+                    results.push({ itemId: item.id, stock: item.stock, winnerUid: null, amount: 0, message: "현금 부족으로 무효" });
+                    return;
+                }
+
+                results.push({
+                    itemId: item.id,
+                    stock: item.stock,
+                    winnerUid: winner.uid,
+                    winnerNickname: player.nickname,
+                    amount: winner.amount,
+                    effect: item.effect,
+                    message: `${player.nickname} 낙찰 (${formatWon(winner.amount)})`,
+                });
+            });
+
+            const updates = {};
+            results.forEach((result) => {
+                if (!result.winnerUid) return;
+                const player = roomState.players[result.winnerUid];
+                updates[`rooms/${currentRoomCode}/players/${result.winnerUid}/cash`] = (player.cash || 0) - result.amount;
+                pendingInfoEffects.push({
+                    targetDay: market().day + 1,
+                    stock: result.stock,
+                    effect: result.effect,
+                    ownerUid: result.winnerUid,
+                    ownerNickname: result.winnerNickname,
+                    source: `${result.stock} 내부 정보`,
+                });
+            });
+
+            updates[`rooms/${currentRoomCode}/market/latestAuction/results`] = results;
+            updates[`rooms/${currentRoomCode}/market/pendingInfoEffects`] = pendingInfoEffects;
+            updates[`rooms/${currentRoomCode}/market/phase`] = "past";
+            updates[`rooms/${currentRoomCode}/market/turnEndAt`] = now() + 800;
+            await update(ref(db), updates);
+            await pushGameLog("경매", "정보 경매가 종료되었습니다.");
+        }
+
+        async function hostRunPastEvent() {
+            if (!isHost() || market()?.phase !== "past") return;
+            const pastEvents = structuredClone(market().pastEvents || []);
+            let latestPastEvent = null;
+            const stocks = structuredClone(market().stocks);
+
+            if (Math.random() <= 0.15 && pastEvents.length) {
+                const index = Math.floor(Math.random() * pastEvents.length);
+                const event = pastEvents[index];
+                event.triggerCount = (event.triggerCount || 0) + 1;
+                const stock = stocks[event.stock];
+                stock.price = clampPrice(stock.price * (1 + event.effect));
+                stock.lastChange += event.effect;
+                latestPastEvent = {
+                    ...event,
+                    description: `${event.description} → ${event.stock} ${formatPercent(event.effect * 100)}`,
+                };
+            } else {
+                latestPastEvent = { description: "오늘은 과거 사건이 재발생하지 않았습니다." };
+            }
+
+            await update(ref(db, `rooms/${currentRoomCode}/market`), {
+                phase: "familyCard",
+                latestPastEvent,
+                stocks,
+                pastEvents,
+                turnEndAt: now() + 800,
+            });
+            await pushGameLog("과거사건", latestPastEvent.description);
+        }
+
+        async function hostRunFamilyCard() {
+            if (!isHost() || market()?.phase !== "familyCard") return;
+            const players = connectedPlayers();
+            const target = players[Math.floor(Math.random() * players.length)];
+            let latestFamilyCard = { targetUid: null, targetNickname: "없음", title: "발동 없음", description: "이번 턴에는 가족 카드가 발동하지 않았습니다." };
+
+            if (players.length && Math.random() <= 0.45) {
+                const card = randomChoice(FAMILY_EVENT_CARDS);
+                latestFamilyCard = {
+                    ...card,
+                    targetUid: target.uid,
+                    targetNickname: target.nickname,
+                };
+
+                if (card.deltaCash) {
+                    const updatedCash = Math.max(0, (target.cash || 0) + card.deltaCash);
+                    await update(ref(db, `rooms/${currentRoomCode}/players/${target.uid}`), {
+                        cash: updatedCash,
+                        lastFamilyCard: latestFamilyCard,
+                    });
+                } else if (card.stock) {
+                    const qty = target.portfolio?.[card.stock] || 0;
+                    if (qty > 0) {
+                        const bonus = Math.round(qty * (market().stocks[card.stock].price * Math.abs(card.effect)) * 0.4);
+                        const finalCash = Math.max(0, (target.cash || 0) + bonus);
+                        latestFamilyCard.description = `${card.description} 보유 중이어서 ${formatWon(bonus)} 보너스!`;
+                        await update(ref(db, `rooms/${currentRoomCode}/players/${target.uid}`), {
+                            cash: finalCash,
+                            lastFamilyCard: latestFamilyCard,
+                        });
+                    } else {
+                        latestFamilyCard.description = `${card.description} 하지만 해당 종목을 보유하지 않아 현금 변화는 없었습니다.`;
+                        await update(ref(db, `rooms/${currentRoomCode}/players/${target.uid}/lastFamilyCard`), latestFamilyCard);
+                    }
+                }
+            }
+
+            await update(ref(db, `rooms/${currentRoomCode}/market`), {
+                latestFamilyCard,
+                phase: "ranking",
+                turnEndAt: now() + 1000,
+            });
+            await pushGameLog("시스템", `${latestFamilyCard.targetNickname} 에게 가족 이벤트 카드 발동: ${latestFamilyCard.title}`);
+        }
+
+        async function hostFinalizeDayRanking() {
+            if (!isHost() || market()?.phase !== "ranking") return;
+            const marketState = market();
+            const players = roomPlayers();
+            const rankings = players
+                .filter((player) => player.connected !== false)
+                .map((player) => ({
+                    uid: player.uid,
+                    nickname: player.nickname,
+                    avatar: player.avatar,
+                    totalAssets: playerTotalAssets(player),
+                }))
+                .sort((a, b) => b.totalAssets - a.totalAssets);
+
+            const updates = {};
+            players.forEach((player) => {
+                const history = [...(player.assetHistory || [roomSettings().initialCash])];
+                history.push(playerTotalAssets(player));
+                updates[`rooms/${currentRoomCode}/players/${player.uid}/assetHistory`] = history;
+            });
+
+            const updatedStocks = structuredClone(marketState.stocks);
+            Object.values(updatedStocks).forEach((stock) => {
+                stock.history = [...(stock.history || []), stock.price];
+            });
+
+            updates[`rooms/${currentRoomCode}/market/stocks`] = updatedStocks;
+            updates[`rooms/${currentRoomCode}/market/dayRanking`] = rankings;
+            updates[`rooms/${currentRoomCode}/market/phase`] = (marketState.day >= roomSettings().maxDays) ? "finished" : "idle";
+            updates[`rooms/${currentRoomCode}/market/turnBusy`] = false;
+            updates[`rooms/${currentRoomCode}/market/turnEndAt`] = 0;
+            updates[`rooms/${currentRoomCode}/status`] = (marketState.day >= roomSettings().maxDays) ? "finished" : "playing";
+
+            if (marketState.day >= roomSettings().maxDays) {
+                updates[`rooms/${currentRoomCode}/market/finalRanking`] = rankings;
+                await pushGameLog("결과", `${rankings[0]?.nickname || "플레이어"} 님이 우승했습니다!`);
+            } else {
+                await pushGameLog("순위", `Day ${marketState.day} 순위 집계 완료`);
+            }
+
+            await update(ref(db), updates);
+        }
+
+        function handleHostPhaseTimer() {
+            if (!isHost() || !roomState || roomState.status !== "playing") return;
+            clearTimeout(hostTimerId);
+            hostTimerId = null;
+
+            const phase = market()?.phase;
+            const turnEndAt = market()?.turnEndAt || 0;
+            if (!phase || phase === "idle" || phase === "finished" || phase === "lobby") return;
+
+            const delayMs = Math.max(0, turnEndAt - now());
+            hostTimerId = setTimeout(async () => {
+                try {
+                    if (phase === "news") await hostBeginMinigame();
+                    else if (phase === "minigame") await hostBeginAuction();
+                    else if (phase === "auction") await hostFinalizeAuction();
+                    else if (phase === "past") await hostRunPastEvent();
+                    else if (phase === "familyCard") await hostRunFamilyCard();
+                    else if (phase === "ranking") await hostFinalizeDayRanking();
+                } catch (error) {
+                    console.error("호스트 단계 처리 실패:", error);
+                    showToast("호스트 단계 처리 중 오류가 발생했습니다.", "error");
+                }
+            }, delayMs + 50);
+        }
+
+        function handlePhaseSideEffects() {
+            if (!roomState) return;
+            handleHostPhaseTimer();
+
+            const phase = market()?.phase;
+            const turnNonce = market()?.turnNonce;
+
+            if (phase === "news" && market()?.latestNews?.headline) {
+                playSound("news");
+            }
+
+            if (phase === "minigame" && minigameOpenForTurn !== turnNonce) {
+                minigameOpenForTurn = turnNonce;
+                openMinigameModal();
+            }
+
+            if (phase !== "minigame" && minigameOpenForTurn && phase !== "auction") {
+                closeModalIfMatches("minigame");
+            }
+
+            if (phase === "auction" && auctionOpenForTurn !== turnNonce) {
+                auctionOpenForTurn = turnNonce;
+                openAuctionModal();
+            }
+
+            if (phase === "ranking" && market()?.dayRanking?.length) {
+                if (shownRankingTurn !== turnNonce) {
+                    shownRankingTurn = turnNonce;
+                    openRankingModal();
+                }
+            }
+
+            if (phase === "finished" && roomState.status === "finished") {
+                if (shownFinalTurn !== turnNonce) {
+                    shownFinalTurn = turnNonce;
+                    openFinalRankingModal();
+                }
+            }
+        }
+
+        function closeModalIfMatches(kind) {
+            const modal = modalRoot.querySelector("[data-modal-kind]");
+            if (!modal) return;
+            if (modal.dataset.modalKind === kind) {
+                closeModal();
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // 미니게임 제출
+        // ------------------------------------------------------------------
+        async function submitMinigameResult(payload) {
+            const turnNonce = market().turnNonce;
+            if (isLocalTestMode) {
+                const player = myPlayer();
+                roomState.players[currentUser.uid].cash = Math.max(0, (player.cash || 0) + payload.delta);
+                roomState.players[currentUser.uid].lastMinigame = payload;
+                await pushGameLog("미니게임", `${payload.title} / ${payload.message} / ${payload.delta >= 0 ? "보상" : "페널티"} ${formatWon(Math.abs(payload.delta))}`);
+                renderAll();
+                playSound(payload.success ? "success" : "click");
+                if (localMinigameResolver) {
+                    const resolve = localMinigameResolver;
+                    localMinigameResolver = null;
+                    resolve(payload);
+                }
+                return true;
+            }
+            const minigamePath = ref(db, `rooms/${currentRoomCode}/submissions/minigame/${turnNonce}/${currentUser.uid}`);
+            const existing = roomState?.submissions?.minigame?.[turnNonce]?.[currentUser.uid];
+            if (existing?.submitted) {
+                showToast("이미 이번 미니게임을 제출했습니다.", "error");
+                return false;
+            }
+
+            const player = myPlayer();
+            const newCash = Math.max(0, (player.cash || 0) + payload.delta);
+            await update(ref(db), {
+                [`rooms/${currentRoomCode}/players/${currentUser.uid}/cash`]: newCash,
+                [`rooms/${currentRoomCode}/players/${currentUser.uid}/lastMinigame`]: payload,
+                [`rooms/${currentRoomCode}/submissions/minigame/${turnNonce}/${currentUser.uid}`]: {
+                    submitted: true,
+                    delta: payload.delta,
+                    success: payload.success,
+                    title: payload.title,
+                    message: payload.message,
+                    createdAt: now(),
+                },
+            });
+            playSound(payload.success ? "success" : "click");
+            showToast(`${payload.title} 결과가 제출되었습니다.`, payload.success ? "success" : "info");
+            return true;
+        }
+
+        function minigameSecondsLeft() {
+            return Math.max(0, Math.floor(((market()?.turnEndAt || now()) - now()) / 1000));
+        }
+
+        function auctionSecondsLeft() {
+            return Math.max(0, Math.floor(((market()?.turnEndAt || now()) - now()) / 1000));
+        }
+
+        function openMinigameModal() {
+            const minigame = market()?.selectedMinigame;
+            if (!minigame) return;
+
+            const turnNonce = market().turnNonce;
+            const alreadySubmitted = roomState?.submissions?.minigame?.[turnNonce]?.[currentUser.uid]?.submitted;
+            if (alreadySubmitted) return;
+
+            if (minigame.id === "number") {
+                openNumberMinigame(minigame);
+            } else if (minigame.id === "quiz") {
+                openQuizMinigame(minigame);
+            } else if (minigame.id === "prediction") {
+                openPredictionMinigame(minigame);
+            } else if (minigame.id === "rps") {
+                openRpsMinigame(minigame);
+            } else if (minigame.id === "speed") {
+                openSpeedMinigame(minigame);
+            } else if (minigame.id === "lotto") {
+                openLottoMinigame(minigame);
+            } else if (minigame.id === "emotion") {
+                openEmotionMinigame(minigame);
+            } else {
+                openVaultMinigame(minigame);
+            }
+        }
+
+        function openNumberMinigame(minigame) {
+            const target = Math.floor(Math.random() * minigame.max) + 1;
+            let attempts = 5;
+
+            openModal({
+                title: `🎯 ${minigame.title}`,
+                subtitle: `${minigame.max} 이하 숫자를 5번 안에 맞히세요.`,
+                closable: false,
+                content: `
+                    <div data-modal-kind="minigame" class="space-y-4">
+                        <div class="rounded-2xl bg-white/75 p-4 text-sm font-semibold shadow-fluffy dark:bg-white/10">
+                            남은 시간 ${minigameSecondsLeft()}초 · 남은 기회 <span id="guessAttempts">5</span>번
+                        </div>
+                        <input id="guessInput" type="number" min="1" max="${minigame.max}" class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold outline-none focus:border-berry focus:ring-4 focus:ring-berry/15 dark:border-white/10 dark:bg-white/10" placeholder="숫자 입력" />
+                        <button id="guessSubmitBtn" class="family-btn w-full rounded-2xl bg-gradient-to-r from-peach to-berry px-4 py-3 text-sm font-black text-white shadow-button">제출</button>
+                        <div id="guessHint" class="rounded-2xl bg-white/75 p-4 text-sm font-semibold shadow-fluffy dark:bg-white/10">힌트가 여기에 표시됩니다.</div>
+                    </div>
+                `,
+            });
+
+            document.getElementById("guessSubmitBtn").addEventListener("click", async () => {
+                const value = Number(document.getElementById("guessInput").value);
+                const hint = document.getElementById("guessHint");
+                if (!Number.isInteger(value) || value < 1 || value > minigame.max) {
+                    hint.textContent = `1부터 ${minigame.max} 사이 숫자를 입력해주세요.`;
+                    return;
+                }
+
+                attempts -= 1;
+                document.getElementById("guessAttempts").textContent = attempts;
+                if (value === target) {
+                    const ok = await submitMinigameResult({
+                        title: minigame.title,
+                        delta: minigame.reward,
+                        success: true,
+                        message: `정답 ${target}!`,
+                    });
+                    if (ok) closeModal();
+                    return;
+                }
+
+                hint.textContent = value < target ? "더 큰 숫자입니다." : "더 작은 숫자입니다.";
+                if (attempts <= 0) {
+                    const ok = await submitMinigameResult({
+                        title: minigame.title,
+                        delta: -minigame.penalty,
+                        success: false,
+                        message: `실패! 정답은 ${target}`,
+                    });
+                    if (ok) closeModal();
+                }
+            });
+        }
+
+        function openQuizMinigame(minigame) {
+            openModal({
+                title: `🧠 ${minigame.title}`,
+                subtitle: "정답을 맞히면 보상을 얻습니다.",
+                closable: false,
+                content: `
+                    <div data-modal-kind="minigame" class="space-y-4">
+                        <div class="rounded-2xl bg-white/75 p-4 text-base font-black shadow-fluffy dark:bg-white/10">${minigame.question}</div>
+                        <div class="grid gap-3">
+                            ${minigame.choices.map((choiceText, index) => `
+                                <button data-quiz-choice="${index}" class="family-btn rounded-2xl bg-white px-4 py-3 text-left text-sm font-black shadow-fluffy dark:bg-white/10">${index + 1}. ${choiceText}</button>
+                            `).join("")}
+                        </div>
+                    </div>
+                `,
+            });
+
+            document.querySelectorAll("[data-quiz-choice]").forEach((button) => {
+                button.addEventListener("click", async () => {
+                    const picked = Number(button.dataset.quizChoice);
+                    const success = picked === minigame.answer;
+                    const ok = await submitMinigameResult({
+                        title: minigame.title,
+                        delta: success ? minigame.reward : -minigame.penalty,
+                        success,
+                        message: success ? "정답!" : `오답. 정답은 ${minigame.choices[minigame.answer]}`,
+                    });
+                    if (ok) closeModal();
+                });
+            });
+        }
+
+        function openPredictionMinigame(minigame) {
+            openModal({
+                title: `📊 ${minigame.title}`,
+                subtitle: "오늘 가장 많이 오른 종목을 맞혀보세요.",
+                closable: false,
+                content: `
+                    <div data-modal-kind="minigame" class="space-y-4">
+                        <div class="rounded-2xl bg-white/75 p-4 text-sm font-semibold shadow-fluffy dark:bg-white/10">
+                            후보 종목 중 오늘 가장 강한 종목을 고르면 됩니다.
+                        </div>
+                        <div class="grid gap-3">
+                            ${minigame.choices.map((name) => `
+                                <button data-predict-choice="${name}" class="family-btn rounded-2xl bg-white px-4 py-3 text-left text-sm font-black shadow-fluffy dark:bg-white/10">${name}</button>
+                            `).join("")}
+                        </div>
+                    </div>
+                `,
+            });
+
+            document.querySelectorAll("[data-predict-choice]").forEach((button) => {
+                button.addEventListener("click", async () => {
+                    const selected = button.dataset.predictChoice;
+                    const ranked = [...minigame.choices].sort((a, b) => (minigame.lastDailyChanges[b] || 0) - (minigame.lastDailyChanges[a] || 0));
+                    const success = selected === ranked[0];
+                    const ok = await submitMinigameResult({
+                        title: minigame.title,
+                        delta: success ? minigame.reward : -minigame.penalty,
+                        success,
+                        message: success ? `${selected} 예측 성공!` : `정답은 ${ranked[0]}`,
+                    });
+                    if (ok) closeModal();
+                });
+            });
+        }
+
+        function openRpsMinigame(minigame) {
+            const choices = ["가위", "바위", "보"];
+            const winMap = { 가위: "보", 바위: "가위", 보: "바위" };
+
+            openModal({
+                title: `✌️ ${minigame.title}`,
+                subtitle: "컴퓨터와 가위바위보를 합니다.",
+                closable: false,
+                content: `
+                    <div data-modal-kind="minigame" class="grid gap-3 md:grid-cols-3">
+                        ${choices.map((choiceText) => `
+                            <button data-rps="${choiceText}" class="family-btn rounded-2xl bg-white px-4 py-4 text-base font-black shadow-fluffy dark:bg-white/10">${choiceText}</button>
+                        `).join("")}
+                    </div>
+                `,
+            });
+
+            document.querySelectorAll("[data-rps]").forEach((button) => {
+                button.addEventListener("click", async () => {
+                    const picked = button.dataset.rps;
+                    const computer = randomChoice(choices);
+                    let delta = 0;
+                    let success = false;
+                    let message = `컴퓨터는 ${computer}`;
+
+                    if (picked === computer) {
+                        delta = minigame.rewardDraw;
+                        success = true;
+                        message += " · 무승부";
+                    } else if (winMap[picked] === computer) {
+                        delta = minigame.rewardWin;
+                        success = true;
+                        message += " · 승리!";
+                    } else {
+                        delta = -minigame.penalty;
+                        message += " · 패배";
+                    }
+
+                    const ok = await submitMinigameResult({
+                        title: minigame.title,
+                        delta,
+                        success,
+                        message,
+                    });
+                    if (ok) closeModal();
+                });
+            });
+        }
+
+        function openSpeedMinigame(minigame) {
+            let count = 0;
+            let running = false;
+            let interval = null;
+            let remaining = minigame.duration;
+
+            openModal({
+                title: `⚡ ${minigame.title}`,
+                subtitle: `${minigame.duration}초 안에 ${minigame.target}번 누르면 성공입니다.`,
+                closable: false,
+                content: `
+                    <div data-modal-kind="minigame" class="space-y-4 text-center">
+                        <div class="rounded-2xl bg-white/75 p-4 text-sm font-semibold shadow-fluffy dark:bg-white/10">
+                            카운트 <span id="speedCount">0</span> / ${minigame.target} · 남은 시간 <span id="speedTime">${remaining.toFixed(1)}</span>초
+                        </div>
+                        <button id="speedStartBtn" class="family-btn w-full rounded-2xl bg-gradient-to-r from-peach to-berry px-4 py-3 text-sm font-black text-white shadow-button">시작</button>
+                        <button id="speedTapBtn" class="family-btn hidden h-36 w-full rounded-[28px] bg-gradient-to-br from-mint to-sky text-3xl font-black text-slate-800 shadow-fluffy">TAP!</button>
+                    </div>
+                `,
+            });
+
+            const startBtn = document.getElementById("speedStartBtn");
+            const tapBtn = document.getElementById("speedTapBtn");
+            const countLabel = document.getElementById("speedCount");
+            const timeLabel = document.getElementById("speedTime");
+
+            async function finish() {
+                clearInterval(interval);
+                const success = count >= minigame.target;
+                const delta = success ? 100000 : count >= minigame.target - 5 ? 40000 : -25000;
+                const ok = await submitMinigameResult({
+                    title: minigame.title,
+                    delta,
+                    success,
+                    message: `총 ${count}번 클릭`,
+                });
+                if (ok) closeModal();
+            }
+
+            startBtn.addEventListener("click", () => {
+                if (running) return;
+                running = true;
+                startBtn.classList.add("hidden");
+                tapBtn.classList.remove("hidden");
+                interval = setInterval(() => {
+                    remaining -= 0.1;
+                    timeLabel.textContent = remaining.toFixed(1);
+                    if (remaining <= 0) {
+                        finish();
+                    }
+                }, 100);
+            });
+
+            tapBtn.addEventListener("click", () => {
+                if (!running) return;
+                count += 1;
+                countLabel.textContent = String(count);
+            });
+        }
+
+        function openLottoMinigame(minigame) {
+            const selected = new Set();
+            openModal({
+                title: `🎟️ ${minigame.title}`,
+                subtitle: "번호 3개를 선택하세요.",
+                closable: false,
+                content: `
+                    <div data-modal-kind="minigame" class="space-y-4">
+                        <div class="grid gap-3 md:grid-cols-2">
+                            ${STOCKS.map((stock, index) => `
+                                <button data-lotto="${index + 1}" class="family-btn rounded-2xl bg-white px-4 py-4 text-left text-sm font-black shadow-fluffy dark:bg-white/10">
+                                    ${index + 1}. ${stock.emoji} ${stock.name}
+                                </button>
+                            `).join("")}
+                        </div>
+                        <button id="lottoSubmitBtn" class="family-btn w-full rounded-2xl bg-gradient-to-r from-peach to-berry px-4 py-3 text-sm font-black text-white shadow-button">제출</button>
+                    </div>
+                `,
+            });
+
+            document.querySelectorAll("[data-lotto]").forEach((button) => {
+                button.addEventListener("click", () => {
+                    const number = Number(button.dataset.lotto);
+                    if (selected.has(number)) {
+                        selected.delete(number);
+                        button.classList.remove("ring-4", "ring-berry/30", "bg-lilac");
+                    } else {
+                        if (selected.size >= 3) {
+                            showToast("3개까지만 선택할 수 있습니다.", "error");
+                            return;
+                        }
+                        selected.add(number);
+                        button.classList.add("ring-4", "ring-berry/30", "bg-lilac");
+                    }
+                });
+            });
+
+            document.getElementById("lottoSubmitBtn").addEventListener("click", async () => {
+                if (selected.size !== 3) {
+                    showToast("정확히 3개를 선택해주세요.", "error");
+                    return;
+                }
+                const winning = minigame.winning;
+                const matched = [...selected].filter((num) => winning.includes(num)).length;
+                let delta = -20000;
+                let success = false;
+                if (matched === 3) {
+                    delta = 250000;
+                    success = true;
+                } else if (matched === 2) {
+                    delta = 120000;
+                    success = true;
+                } else if (matched === 1) {
+                    delta = 30000;
+                    success = true;
+                }
+
+                const ok = await submitMinigameResult({
+                    title: minigame.title,
+                    delta,
+                    success,
+                    message: `당첨 번호 ${winning.join(", ")} / ${matched}개 적중`,
+                });
+                if (ok) closeModal();
+            });
+        }
+
+        function openEmotionMinigame(minigame) {
+            openModal({
+                title: `💬 ${minigame.title}`,
+                subtitle: "대사를 보고 감정을 골라보세요.",
+                closable: false,
+                content: `
+                    <div data-modal-kind="minigame" class="space-y-4">
+                        <div class="rounded-2xl bg-white/75 p-5 text-base font-black shadow-fluffy dark:bg-white/10">${minigame.line}</div>
+                        <div class="grid gap-3 md:grid-cols-2">
+                            ${minigame.emotions.map((emotion, index) => `
+                                <button data-emotion="${index}" class="family-btn rounded-2xl bg-white px-4 py-4 text-left text-sm font-black shadow-fluffy dark:bg-white/10">${emotion}</button>
+                            `).join("")}
+                        </div>
+                    </div>
+                `,
+            });
+
+            document.querySelectorAll("[data-emotion]").forEach((button) => {
+                button.addEventListener("click", async () => {
+                    const picked = Number(button.dataset.emotion);
+                    const success = picked === minigame.answer;
+                    const ok = await submitMinigameResult({
+                        title: minigame.title,
+                        delta: success ? minigame.reward : -minigame.penalty,
+                        success,
+                        message: success ? "감정 읽기 성공" : `정답은 ${minigame.emotions[minigame.answer]}`,
+                    });
+                    if (ok) closeModal();
+                });
+            });
+        }
+
+        function openVaultMinigame(minigame) {
+            let ready = false;
+            let started = false;
+            let reactionStart = 0;
+
+            openModal({
+                title: `🏦 ${minigame.title}`,
+                subtitle: "'지금!'이 뜨면 가장 빨리 눌러보세요.",
+                closable: false,
+                content: `
+                    <div data-modal-kind="minigame" class="space-y-4 text-center">
+                        <div id="vaultStatus" class="rounded-2xl bg-white/75 p-4 text-sm font-semibold shadow-fluffy dark:bg-white/10">준비 버튼을 눌러 시작합니다.</div>
+                        <button id="vaultBtn" class="family-btn h-36 w-full rounded-[28px] bg-gradient-to-br from-mint to-sky text-2xl font-black text-slate-800 shadow-fluffy">준비</button>
+                    </div>
+                `,
+            });
+
+            const button = document.getElementById("vaultBtn");
+            const statusBox = document.getElementById("vaultStatus");
+
+            button.addEventListener("click", async () => {
+                if (!started) {
+                    started = true;
+                    statusBox.textContent = "보안 타이밍 확인 중... 너무 빨리 누르면 실패!";
+                    button.textContent = "대기 중...";
+                    const wait = 1500 + Math.random() * 2500;
+                    setTimeout(() => {
+                        ready = true;
+                        reactionStart = performance.now();
+                        statusBox.textContent = "지금! 누르세요!";
+                        button.textContent = "지금!";
+                        button.classList.remove("from-mint", "to-sky");
+                        button.classList.add("from-peach", "to-berry", "text-white");
+                    }, wait);
+                    return;
+                }
+
+                if (started && !ready) {
+                    const ok = await submitMinigameResult({
+                        title: minigame.title,
+                        delta: -35000,
+                        success: false,
+                        message: "너무 빨리 눌러 경보가 울렸습니다.",
+                    });
+                    if (ok) closeModal();
+                    return;
+                }
+
+                const reaction = (performance.now() - reactionStart) / 1000;
+                let delta = -35000;
+                let success = false;
+                if (reaction <= 0.35) {
+                    delta = 120000;
+                    success = true;
+                } else if (reaction <= 0.65) {
+                    delta = 60000;
+                    success = true;
+                }
+                const ok = await submitMinigameResult({
+                    title: minigame.title,
+                    delta,
+                    success,
+                    message: `반응 속도 ${reaction.toFixed(3)}초`,
+                });
+                if (ok) closeModal();
+            });
+        }
+
+        // ------------------------------------------------------------------
+        // 실시간 경매 제출
+        // ------------------------------------------------------------------
+        function openAuctionModal() {
+            const auction = market()?.latestAuction;
+            if (!auction) return;
+            const existingBid = roomState?.submissions?.auction?.[market().turnNonce]?.[currentUser.uid];
+
+            openModal({
+                title: "🔨 실시간 정보 경매",
+                subtitle: `30초 동안 1회 입찰 가능합니다. 남은 시간 ${auctionSecondsLeft()}초`,
+                wide: true,
+                closable: false,
+                content: `
+                    <div data-modal-kind="auction" class="space-y-4">
+                        <div class="rounded-2xl bg-gradient-to-r from-sky to-lilac p-4 text-sm font-black text-slate-800 shadow-fluffy">
+                            내 현금: ${formatWon(myPlayer()?.cash || 0)} · 한 번만 입찰 가능
+                        </div>
+                        <div class="grid gap-4 md:grid-cols-2">
+                            ${auction.items.map((item) => `
+                                <article class="rounded-[26px] bg-white/80 p-4 shadow-fluffy dark:bg-white/10">
+                                    <div class="mb-3 flex items-start justify-between gap-3">
+                                        <div>
+                                            <p class="text-base font-black">${item.title}</p>
+                                            <p class="mt-2 text-xs font-semibold text-slatewarm dark:text-slate-300">${item.clue}</p>
+                                        </div>
+                                        <span class="rounded-full px-3 py-1 text-xs font-black ${item.effect > 0 ? "bg-mint text-slate-800" : "bg-blush text-slate-800"}">
+                                            ${item.effect > 0 ? "호재" : "악재"}
+                                        </span>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <input data-bid-input="${item.id}" type="number" min="0" placeholder="입찰 금액" class="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold outline-none focus:border-berry focus:ring-4 focus:ring-berry/15 dark:border-white/10 dark:bg-white/10" />
+                                        <button data-bid-btn="${item.id}" class="family-btn rounded-2xl bg-gradient-to-r from-peach to-berry px-4 py-3 text-sm font-black text-white shadow-button ${existingBid ? "opacity-40" : ""}">
+                                            입찰
+                                        </button>
+                                    </div>
+                                </article>
+                            `).join("")}
+                        </div>
+                        <div class="rounded-2xl bg-white/75 p-4 text-sm font-semibold shadow-fluffy dark:bg-white/10">
+                            ${existingBid ? `이미 ${existingBid.itemId} 에 ${formatWon(existingBid.amount)} 입찰했습니다.` : "아직 입찰하지 않았습니다."}
+                        </div>
+                    </div>
+                `,
+            });
+
+            if (existingBid) return;
+
+            document.querySelectorAll("[data-bid-btn]").forEach((button) => {
+                button.addEventListener("click", async () => {
+                    const itemId = button.dataset.bidBtn;
+                    const input = document.querySelector(`[data-bid-input="${itemId}"]`);
+                    const amount = Number(input.value);
+                    if (!Number.isInteger(amount) || amount <= 0) {
+                        showToast("1원 이상 정수 금액을 입력해주세요.", "error");
+                        return;
+                    }
+                    if (amount > (myPlayer()?.cash || 0)) {
+                        showToast("현금보다 큰 금액은 입찰할 수 없습니다.", "error");
+                        return;
+                    }
+
+                    await set(ref(db, `rooms/${currentRoomCode}/submissions/auction/${market().turnNonce}/${currentUser.uid}`), {
+                        itemId,
+                        amount,
+                        createdAt: now(),
+                    });
+                    showToast("경매 입찰을 제출했습니다.", "success");
+                    playSound("click");
+                    closeModal();
+                });
+            });
+        }
+
+        // ------------------------------------------------------------------
+        // 순위 / 최종 결과 모달
+        // ------------------------------------------------------------------
+        function openRankingModal() {
+            const ranking = market()?.dayRanking || [];
+            if (!ranking.length) return;
+            const currentTurn = market().turnNonce;
+            const markerId = `ranking-${currentTurn}`;
+            if (modalRoot.querySelector(`[data-ranking-id="${markerId}"]`)) return;
+
+            openModal({
+                title: `🏆 Day ${market().day} 오늘의 순위`,
+                subtitle: "총 자산 기준 실시간 순위",
+                content: `
+                    <div data-ranking-id="${markerId}" class="space-y-3">
+                        ${ranking.map((item, index) => `
+                            <div class="rounded-[24px] ${item.uid === currentUser.uid ? "bg-gradient-to-r from-peach to-berry text-white" : "bg-white/75 dark:bg-white/10"} p-4 shadow-fluffy">
+                                <div class="flex items-center justify-between gap-3">
+                                    <p class="text-sm font-black">${index + 1}위 · ${item.nickname}</p>
+                                    <p class="text-sm font-black">${formatWon(item.totalAssets)}</p>
+                                </div>
+                            </div>
+                        `).join("")}
+                        <button id="closeRankingBtn" class="family-btn w-full rounded-2xl bg-white px-4 py-3 text-sm font-black text-slate-700 shadow-fluffy dark:bg-white/10 dark:text-white">닫기</button>
+                    </div>
+                `,
+                closable: false,
+            });
+
+            document.getElementById("closeRankingBtn").addEventListener("click", closeModal);
+        }
+
+        function openFinalRankingModal() {
+            const ranking = market()?.finalRanking || [];
+            if (!ranking.length) return;
+            const playerRank = ranking.findIndex((item) => item.uid === currentUser.uid) + 1;
+            const brag = COMPETITOR_MESSAGES[playerRank] || "가족들은 결과와 상관없이 당신의 도전을 자랑스러워합니다.";
+
+            openModal({
+                title: "🎉 시즌 종료",
+                subtitle: "최종 우승자가 결정되었습니다.",
+                wide: true,
+                content: `
+                    <div class="space-y-4">
+                        <div class="grid gap-4 md:grid-cols-3">
+                            <div class="rounded-[24px] bg-white/75 p-4 text-center shadow-fluffy dark:bg-white/10">
+                                <p class="text-xs font-bold text-slatewarm dark:text-slate-300">내 최종 자산</p>
+                                <p class="mt-2 text-xl font-black">${formatWon(myTotalAssets())}</p>
+                            </div>
+                            <div class="rounded-[24px] bg-white/75 p-4 text-center shadow-fluffy dark:bg-white/10">
+                                <p class="text-xs font-bold text-slatewarm dark:text-slate-300">내 최종 순위</p>
+                                <p class="mt-2 text-xl font-black">${playerRank}위</p>
+                            </div>
+                            <div class="rounded-[24px] bg-white/75 p-4 text-center shadow-fluffy dark:bg-white/10">
+                                <p class="text-xs font-bold text-slatewarm dark:text-slate-300">우승자</p>
+                                <p class="mt-2 text-xl font-black">${ranking[0]?.nickname || "-"}</p>
+                            </div>
+                        </div>
+                        <div class="rounded-[28px] bg-gradient-to-r from-honey via-peach to-lilac p-5 text-slate-800 shadow-fluffy">
+                            <p class="text-lg font-black">가족 자랑 메시지</p>
+                            <p class="mt-2 text-sm font-black">${brag}</p>
+                        </div>
+                        <div class="rounded-[28px] bg-white/75 p-5 shadow-fluffy dark:bg-white/10">
+                            <h4 class="mb-3 text-lg font-black">최종 리더보드</h4>
+                            <div class="space-y-3">
+                                ${ranking.map((item, index) => `
+                                    <div class="rounded-[24px] ${item.uid === currentUser.uid ? "bg-gradient-to-r from-peach to-berry text-white" : "bg-white/75 dark:bg-white/5"} p-4 shadow-fluffy">
+                                        <div class="flex items-center justify-between gap-3">
+                                            <p class="text-sm font-black">${index + 1}위 · ${item.nickname}</p>
+                                            <p class="text-sm font-black">${formatWon(item.totalAssets)}</p>
+                                        </div>
+                                    </div>
+                                `).join("")}
+                            </div>
+                        </div>
+                        <div class="flex justify-end">
+                            <button id="closeFinalBtn" class="family-btn rounded-2xl bg-white px-4 py-3 text-sm font-black text-slate-700 shadow-fluffy dark:bg-white/10 dark:text-white">닫기</button>
+                        </div>
+                    </div>
+                `,
+                closable: false,
+            });
+
+            document.getElementById("closeFinalBtn").addEventListener("click", closeModal);
+        }
+
+        // ------------------------------------------------------------------
+        // 테마 / 초기화
+        // ------------------------------------------------------------------
+        function applyTheme(theme) {
+            currentSoundTheme = theme;
+            if (theme === "dark") {
+                document.documentElement.classList.add("dark");
+                themeToggleBtn.textContent = "☀️ 라이트 모드";
+            } else {
+                document.documentElement.classList.remove("dark");
+                themeToggleBtn.textContent = "🌙 다크 모드";
+            }
+            localStorage.setItem("familyStockTheme", theme);
+            if (mainChart) renderChart();
+        }
+
+        function initProfileFromLocal() {
+            const profile = localProfile();
+            nicknameInput.value = profile.nickname || "";
+            selectedAvatar = profile.avatar || "🐻";
+            renderAvatars();
+            renderLastRoomInfo();
+        }
+
+        async function signIn() {
+            await signInAnonymously(auth);
+            status("익명 로그인 성공. 방 생성/입장이 가능합니다.");
+        }
+
+        function roomCodeFromUrl() {
+            const code = new URLSearchParams(window.location.search).get("room");
+            return code ? code.toUpperCase() : "";
+        }
+
+        async function autoJoinFromInviteLink() {
+            if (inviteRoomAutoHandled) return;
+            const code = roomCodeFromUrl();
+            if (!code) return;
+            inviteRoomAutoHandled = true;
+            roomCodeInput.value = code;
+
+            if (!nicknameInput.value.trim()) {
+                showToast("초대 링크 방 코드가 자동 입력되었습니다. 닉네임을 입력한 뒤 입장하세요.", "info");
+                return;
+            }
+
+            if (!firebaseEnabled) {
+                showToast("초대 링크가 감지됐지만 Firebase가 비활성화되어 있어 테스트 모드만 사용할 수 있습니다.", "error");
+                return;
+            }
+
+            await joinRoom(code);
+        }
+
+        function bindEvents() {
+            createRoomBtn.addEventListener("click", createRoom);
+            joinRoomBtn.addEventListener("click", () => joinRoom(roomCodeInput.value));
+            guideBtn.addEventListener("click", openGuideModal);
+            testModeBtn.addEventListener("click", enterLocalTestMode);
+            quickRejoinBtn.addEventListener("click", () => {
+                const code = localStorage.getItem(LOCAL_ROOM_KEY);
+                if (code) joinRoom(code);
+            });
+            readyBtn.addEventListener("click", toggleReady);
+            hostStartBtn.addEventListener("click", startGame);
+            hostNextDayBtn.addEventListener("click", hostAdvanceDay);
+            replayBtn.addEventListener("click", replayGame);
+            leaveRoomBtn.addEventListener("click", leaveRoom);
+            saveSettingsBtn.addEventListener("click", saveSettings);
+            copyRoomCodeBtn.addEventListener("click", async () => {
+                if (!currentRoomCode) return;
+                await navigator.clipboard.writeText(currentRoomCode);
+                showToast("방 코드를 복사했습니다.", "success");
+            });
+            copyInviteLinkBtn.addEventListener("click", async () => {
+                if (!currentRoomCode || isLocalTestMode) return;
+                await navigator.clipboard.writeText(buildInviteLink(currentRoomCode));
+                showToast("초대 링크를 복사했습니다.", "success");
+            });
+            buyBtn.addEventListener("click", buyStock);
+            sellBtn.addEventListener("click", sellStock);
+            maxQtyBtn.addEventListener("click", fillMaxQty);
+            sendChatBtn.addEventListener("click", sendChat);
+            chatInput.addEventListener("keydown", (event) => {
+                if (event.key === "Enter") sendChat();
+            });
+            themeToggleBtn.addEventListener("click", () => {
+                applyTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
+            });
+            nicknameInput.addEventListener("change", () => {
+                saveLocalProfile({ nickname: nicknameInput.value.trim(), avatar: selectedAvatar });
+            });
+            roomCodeInput.addEventListener("input", () => {
+                roomCodeInput.value = roomCodeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+            });
+            document.querySelectorAll(".chart-tab").forEach((button) => {
+                button.addEventListener("click", () => {
+                    currentChartTab = button.dataset.chartTab;
+                    renderChartButtons();
+                    renderChart();
+                });
+            });
+        }
+
+        function openGuideModal() {
+            openModal({
+                title: "📘 시작하기 전에",
+                subtitle: "Firebase 설정부터 배포, 친구 초대까지 초보자용 전체 가이드",
+                wide: true,
+                content: `
+                    <div class="space-y-5 text-sm font-semibold text-slatewarm dark:text-slate-200">
+                        <section class="rounded-[26px] bg-white/75 p-5 shadow-fluffy dark:bg-white/10">
+                            <h4 class="text-lg font-black text-ink dark:text-white">1. Firebase 프로젝트 만들기</h4>
+                            <ol class="mt-3 list-decimal space-y-2 pl-5">
+                                <li><a class="font-black text-berry underline" href="https://console.firebase.google.com/" target="_blank" rel="noreferrer">Firebase Console</a>에 들어갑니다.</li>
+                                <li>상단 또는 중앙의 <strong>프로젝트 추가</strong> 버튼을 누릅니다.</li>
+                                <li>프로젝트 이름을 예: <strong>family-stock-game</strong> 으로 입력하고 계속 진행합니다.</li>
+                                <li>Google Analytics는 처음엔 꺼도 되고, 헷갈리면 기본값으로 넘어가도 됩니다.</li>
+                                <li>프로젝트가 만들어지면 개요 화면에서 <strong>웹 앱 아이콘(&lt;/&gt;)</strong> 을 눌러 웹 앱을 등록합니다.</li>
+                            </ol>
+                        </section>
+
+                        <section class="rounded-[26px] bg-white/75 p-5 shadow-fluffy dark:bg-white/10">
+                            <h4 class="text-lg font-black text-ink dark:text-white">2. Authentication / Realtime Database 켜기</h4>
+                            <ol class="mt-3 list-decimal space-y-2 pl-5">
+                                <li>왼쪽 메뉴 <strong>Authentication</strong> 으로 들어갑니다.</li>
+                                <li><strong>Sign-in method</strong> 탭에서 <strong>Anonymous</strong> 를 눌러 활성화합니다.</li>
+                                <li>다음으로 왼쪽 메뉴 <strong>Realtime Database</strong> 로 이동합니다.</li>
+                                <li><strong>데이터베이스 만들기</strong> 를 누르고 지역을 선택합니다.</li>
+                                <li>처음 테스트할 때는 <strong>테스트 모드</strong> 로 시작합니다.</li>
+                            </ol>
+                            <div class="mt-4 rounded-2xl bg-slate-900 p-4 text-xs font-mono text-slate-100">
+                                {<br/>
+                                &nbsp;&nbsp;"rules": {<br/>
+                                &nbsp;&nbsp;&nbsp;&nbsp;".read": true,<br/>
+                                &nbsp;&nbsp;&nbsp;&nbsp;".write": true<br/>
+                                &nbsp;&nbsp;}<br/>
+                                }
+                            </div>
+                            <p class="mt-3 text-xs font-semibold">주의: 이 규칙은 개발 중 테스트용입니다. 실제 배포 시에는 README.md의 보안 규칙 예시를 참고해 더 안전하게 바꾸세요.</p>
+                        </section>
+
+                        <section class="rounded-[26px] bg-white/75 p-5 shadow-fluffy dark:bg-white/10">
+                            <h4 class="text-lg font-black text-ink dark:text-white">3. firebase-config.js 넣는 법</h4>
+                            <ol class="mt-3 list-decimal space-y-2 pl-5">
+                                <li>Firebase Console &gt; 프로젝트 설정 &gt; 일반 탭으로 갑니다.</li>
+                                <li>내 앱 섹션의 웹 앱에서 <strong>SDK 설정 및 구성</strong> 을 엽니다.</li>
+                                <li>표시되는 <strong>apiKey, authDomain, databaseURL ...</strong> 값을 복사합니다.</li>
+                                <li><code>firebase-config.js</code> 파일을 열어 기존 자리표시자 문자열을 모두 바꿉니다.</li>
+                                <li><code>ENABLE_FIREBASE = true</code> 로 바꾸면 멀티플레이어 모드가 활성화됩니다.</li>
+                            </ol>
+                        </section>
+
+                        <section class="rounded-[26px] bg-white/75 p-5 shadow-fluffy dark:bg-white/10">
+                            <h4 class="text-lg font-black text-ink dark:text-white">4. 로컬 테스트 방법</h4>
+                            <ol class="mt-3 list-decimal space-y-2 pl-5">
+                                <li>Firebase를 아직 안 만들었으면 <strong>테스트 모드 시작</strong> 버튼으로 싱글플레이를 바로 해볼 수 있습니다.</li>
+                                <li>브라우저에서 <code>index.html</code> 을 직접 열어도 테스트 모드는 대체로 볼 수 있습니다.</li>
+                                <li>다만 ES Module이나 Firebase 때문에 막히면 아래처럼 간단한 정적 서버를 권장합니다.</li>
+                            </ol>
+                            <div class="mt-4 rounded-2xl bg-slate-900 p-4 text-xs font-mono text-slate-100">
+                                python -m http.server 5500<br/>
+                                npx serve .
+                            </div>
+                        </section>
+
+                        <section class="rounded-[26px] bg-white/75 p-5 shadow-fluffy dark:bg-white/10">
+                            <h4 class="text-lg font-black text-ink dark:text-white">5. 가장 쉬운 배포: Firebase Hosting</h4>
+                            <div class="mt-4 rounded-2xl bg-slate-900 p-4 text-xs font-mono text-slate-100">
+                                npm install -g firebase-tools<br/>
+                                firebase login<br/>
+                                firebase init hosting<br/>
+                                firebase deploy
+                            </div>
+                            <ol class="mt-3 list-decimal space-y-2 pl-5">
+                                <li>프로젝트 폴더에서 위 명령어를 순서대로 실행합니다.</li>
+                                <li><code>firebase init hosting</code> 중에는 기존 Firebase 프로젝트를 선택합니다.</li>
+                                <li>Public directory 질문에는 현재 파일이 있는 폴더를 쓰거나 <code>.</code> 를 기준으로 정리합니다.</li>
+                                <li>단일 페이지 앱처럼 쓰고 싶으면 rewrite 질문에서 Yes 를 선택해도 됩니다.</li>
+                                <li>배포가 끝나면 <code>https://프로젝트명.web.app</code> 링크가 생기고, 이 링크를 친구에게 보내면 됩니다.</li>
+                            </ol>
+                        </section>
+
+                        <section class="rounded-[26px] bg-white/75 p-5 shadow-fluffy dark:bg-white/10">
+                            <h4 class="text-lg font-black text-ink dark:text-white">6. 다른 배포 방법</h4>
+                            <ul class="mt-3 space-y-2">
+                                <li><strong>GitHub Pages:</strong> 저장소 업로드 → Settings → Pages → Source 를 <strong>Deploy from a branch</strong> 로 선택 → branch 는 <strong>main</strong>, 폴더는 <strong>/(root)</strong> 저장.</li>
+                                <li><strong>Netlify:</strong> Netlify 접속 → Projects 페이지 하단의 drag &amp; drop 영역에 폴더를 끌어놓기.</li>
+                                <li><strong>Vercel:</strong> Git 저장소를 Import 하거나 CLI에서 <code>vercel --prod</code>.</li>
+                            </ul>
+                        </section>
+
+                        <section class="rounded-[26px] bg-white/75 p-5 shadow-fluffy dark:bg-white/10">
+                            <h4 class="text-lg font-black text-ink dark:text-white">7. 친구 초대 방법</h4>
+                            <ol class="mt-3 list-decimal space-y-2 pl-5">
+                                <li>호스트가 방을 만들면 로비 오른쪽에 <strong>초대 링크</strong> 가 생성됩니다.</li>
+                                <li>복사 버튼을 눌러 친구들에게 보내세요.</li>
+                                <li>친구가 링크를 열면 <code>?room=ABC123</code> 형태로 방 코드가 자동 입력됩니다.</li>
+                                <li>닉네임만 넣으면 바로 방 입장이 가능합니다.</li>
+                            </ol>
+                        </section>
+
+                        <div class="flex flex-col gap-3 md:flex-row md:justify-end">
+                            <button id="guideCloseBtn" class="family-btn rounded-2xl bg-white px-5 py-3 text-sm font-black text-slate-700 shadow-fluffy dark:bg-white/10 dark:text-white">닫기</button>
+                        </div>
+                    </div>
+                `,
+                closable: false,
+            });
+
+            document.getElementById("guideCloseBtn").addEventListener("click", closeModal);
+        }
+
+        function showWelcomeModal() {
+            openModal({
+                title: "💡 가족 주식 대전 시작 안내",
+                subtitle: firebaseEnabled ? "Firebase 실시간 멀티플레이 모드가 준비되었습니다." : "지금은 테스트 모드도 함께 사용할 수 있습니다.",
+                wide: true,
+                content: `
+                    <div class="space-y-4 text-sm font-semibold text-slatewarm dark:text-slate-200">
+                        <div class="rounded-[24px] bg-white/75 p-4 shadow-fluffy dark:bg-white/10">
+                            1. 닉네임과 아바타를 정한 뒤 방을 만들거나 방 코드로 입장하세요.
+                        </div>
+                        <div class="rounded-[24px] bg-white/75 p-4 shadow-fluffy dark:bg-white/10">
+                            2. 로비에서 모두 Ready가 되면 호스트가 게임을 시작합니다.
+                        </div>
+                        <div class="rounded-[24px] bg-white/75 p-4 shadow-fluffy dark:bg-white/10">
+                            3. 매 턴은 호스트가 진행하며, 뉴스 → 미니게임 → 경매 → 과거 사건 → 가족 카드 순으로 이어집니다.
+                        </div>
+                        <div class="rounded-[24px] bg-white/75 p-4 shadow-fluffy dark:bg-white/10">
+                            4. Firebase를 아직 연결하지 않았다면 테스트 모드로 혼자 기능을 확인할 수 있습니다.
+                        </div>
+                        <div class="flex flex-col gap-3 md:flex-row md:justify-end">
+                            <button id="openGuideFromWelcomeBtn" class="family-btn rounded-2xl bg-white px-5 py-3 text-sm font-black text-slate-700 shadow-fluffy dark:bg-white/10 dark:text-white">상세 실행 가이드</button>
+                            <button id="closeWelcomeBtn" class="family-btn rounded-2xl bg-gradient-to-r from-peach to-berry px-5 py-3 text-sm font-black text-white shadow-button">바로 시작하기</button>
+                        </div>
+                    </div>
+                `,
+                closable: false,
+            });
+
+            document.getElementById("closeWelcomeBtn").addEventListener("click", closeModal);
+            document.getElementById("openGuideFromWelcomeBtn").addEventListener("click", openGuideModal);
+        }
+
+        async function bootstrap() {
+            applyTheme(currentSoundTheme);
+            initProfileFromLocal();
+            bindEvents();
+            showWelcomeModal();
+            roomCodeInput.value = roomCodeFromUrl() || roomCodeInput.value;
+
+            if (!firebaseEnabled) {
+                currentUser = { uid: "local-user" };
+                status("Firebase 설정이 비어 있어 테스트 모드 전용으로 실행됩니다.");
+                showToast("firebase-config.js 를 채우면 멀티플레이어가 활성화됩니다.", "info");
+                return;
+            }
+
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    currentUser = user;
+                    status("인증 완료. 방을 만들거나 입장할 수 있습니다.");
+                    await autoJoinFromInviteLink();
+                    return;
+                }
+
+                try {
+                    await signIn();
+                } catch (error) {
+                    console.error(error);
+                    status("Firebase 익명 로그인 실패. firebase-config.js와 콘솔 설정을 확인해주세요.");
+                    showToast("Firebase 연결에 실패했습니다.", "error");
+                }
+            });
+        }
+
+        bootstrap();
+    </script>
+</body>
+</html>
